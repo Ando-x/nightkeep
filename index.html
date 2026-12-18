@@ -232,7 +232,7 @@ const BT={
  tower:{n:'箭塔',img:'tower',atk:'pierce',fw:2,fh:2,hp:800,cost:[70,110],t:14,dmg:20,rng:370,cd:.8,light:240,tier:1,d:'塔上弓手自动射击'},
  house:{n:'民居',img:'house1',fw:2,fh:2,hp:500,cost:[30,80],t:12,pop:10,light:150,tier:1,d:'人口上限 +10'},
  wall:{n:'木栅栏',fw:1,fh:1,hp:450,cost:[0,20],t:4,light:0,d:'廉价路障，用来堵隘口（按住 Shift 连续放）'},
- brazier:{n:'火盆',fw:1,fh:1,hp:250,cost:[10,30],t:5,light:340,d:'夜里照亮大片区域'},
+ brazier:{n:'火盆',fw:1,fh:1,hp:250,cost:[10,30],t:5,light:340,rng:170,burn:1,d:'夜里点燃火光内的腐化者（持续灼烧、减速 40%），并让光圈内友军伤害 +10%。适合摆在隘口'},
  e_house:{n:'腐化前哨',img:'house1',fw:2,fh:2,hp:900},
  e_barracks:{n:'腐化营寨',img:'barracks',fw:3,fh:2,hp:2400},
  e_castle:{n:'黑暗要塞',img:'castle',fw:5,fh:3,hp:7000},
@@ -263,8 +263,8 @@ const META_UP=[
  {id:'bp2',n:'王室特许',d:'开局城堡即为二本',max:1,c:()=>10},
  {id:'scout',n:'斥候情报',d:'开局腐化前哨少 1 个 / 级',max:2,c:l=>5+l*4},
 ];
-const DMG={acid:{light:1,heavy:.7,shield:1,fly:0,bld:1.2},blast:{light:1.2,heavy:.8,shield:1.4,fly:0,bld:2},holy:{light:1.3,heavy:1.3,shield:1.2,fly:.5,bld:.8},slash:{light:1.5,heavy:.7,shield:.9,fly:0,bld:.6},pierce:{light:1.3,heavy:.5,shield:.2,fly:2,bld:.3},impact:{light:.75,heavy:1.8,shield:.5,fly:.5,bld:1.6},claw:{light:1,heavy:.8,shield:.7,fly:1,bld:.4},siege:{light:.9,heavy:.9,shield:.9,fly:0,bld:1.8},poison:{light:1,heavy:1,shield:1,fly:0,bld:.3},none:{}};
-const ATKN={acid:'酸爆',siege:'攻城',poison:'毒雾',blast:'爆破',holy:'神圣',slash:'斩击',pierce:'穿刺',impact:'破甲',claw:'爪击',none:'—'},ARMN={light:'轻甲',heavy:'重甲',shield:'盾甲',fly:'飞行',bld:'建筑'};
+const DMG={fire:{light:1.2,heavy:.8,shield:1,fly:1,bld:0},acid:{light:1,heavy:.7,shield:1,fly:0,bld:1.2},blast:{light:1.2,heavy:.8,shield:1.4,fly:0,bld:2},holy:{light:1.3,heavy:1.3,shield:1.2,fly:.5,bld:.8},slash:{light:1.5,heavy:.7,shield:.9,fly:0,bld:.6},pierce:{light:1.3,heavy:.5,shield:.2,fly:2,bld:.3},impact:{light:.75,heavy:1.8,shield:.5,fly:.5,bld:1.6},claw:{light:1,heavy:.8,shield:.7,fly:1,bld:.4},siege:{light:.9,heavy:.9,shield:.9,fly:0,bld:1.8},poison:{light:1,heavy:1,shield:1,fly:0,bld:.3},none:{}};
+const ATKN={fire:'火焰',acid:'酸爆',siege:'攻城',poison:'毒雾',blast:'爆破',holy:'神圣',slash:'斩击',pierce:'穿刺',impact:'破甲',claw:'爪击',none:'—'},ARMN={light:'轻甲',heavy:'重甲',shield:'盾甲',fly:'飞行',bld:'建筑'};
 const armOf=t=>t.isB?'bld':(t.elite&&t.T.armT!=='shield'?'heavy':t.T.armT||'light');
 // ---------- roguelike: relics, fates, events ----------
 const RAR={c:{n:'普通',col:'#6b5236',w:60},r:{n:'稀有',col:'#2f6fb0',w:28},e:{n:'史诗',col:'#8a3fc0',w:8},x:{n:'诅咒',col:'#a3361f',w:10}};
@@ -882,7 +882,7 @@ function bossAbil(u,dt){
    if(best){sfx('blink',best.x,best.y);fxAnim('pdust',u.x,u.y-20,1.8,14);const a=rnd(0,6.28);let x=best.x+Math.cos(a)*40,y=best.y+Math.sin(a)*30;if(blockedFor(x,y)){x=best.x;y=best.y}u.x=x;u.y=y;u.tgt=best;u.kx=u.ky=0;fxAnim('pdust',u.x,u.y-20,1.8,14);if(onScreen(u.x,u.y))G.fx.push({k:'txt',x:u.x,y:u.y-130,s:'闪现！',col:'#8ff4ff',t:0,T:1})}else u.blT=1.5}}
  if(T.banner)near(u.x,u.y,220,e=>{if(e.team===u.team&&e!==u)e.rallyT=G.t+.3});
 }
-function dmgOf(u){return (u.T.dmg+(u.team==='p'&&u.T.proj?3*R('r_arrows'):0))*(u.team==='p'?(1+.15*(G.resLv.wep||0))*(u.T.col==='r'&&G.res.crusade?1.3:1)*(u.T.cleave?1+.15*R('r_whet'):1)*(1+.35*R('c_blood')):(u.dm||1)*(u.rallyT>G.t?1.25:1))}
+function dmgOf(u){return (u.T.dmg+(u.team==='p'&&u.T.proj?3*R('r_arrows'):0))*(u.team==='p'?(1+.15*(G.resLv.wep||0))*(u.T.col==='r'&&G.res.crusade?1.3:1)*(u.T.cleave?1+.15*R('r_whet'):1)*(1+.35*R('c_blood'))*(u.brazT>G.t?1.1:1):(u.dm||1)*(u.rallyT>G.t?1.25:1))}
 function impact(u,t){
  const T=u.T;
  if(T.heal){sfx('heal',u.x,u.y);const H=e=>{const h=T.heal;e.hp=Math.min(e.maxhp,e.hp+h);fxAnim('heal_fx',e.x,e.y,.7,16,{follow:e,ay:136});dmgNum(e.x,e.y-54,h,'#7dff9a')};
@@ -955,6 +955,8 @@ function separate(){
 
 /* ================= buildings ================= */
 function updBld(b,dt){
+ if(b.T.burn&&b.built&&b.team==='p'&&G.phase==='night'){b.bnT=(b.bnT||0)-dt;if(b.bnT<=0){b.bnT=.5;const r=b.T.rng,dm=5*(1+.12*(G.day-1)),src={T:{atk:'fire',kb:.01},x:b.x,y:b.y,team:'p'};
+  near(b.x,b.y,r+20,e=>{if(e.hp<=0||e.fly)return;const d=Math.hypot(e.x-b.x,e.y-b.y);if(d>r)return;if(e.team==='e'){e.slowT=G.t+.7;hit(e,dm,src);if(Math.random()<.25&&onScreen(e.x,e.y))fxAnim('fire',e.x+rnd(-8,8),e.y-6,.8,14)}else if(e.team==='p')e.brazT=G.t+.7})}}
  b.hurtT+=dt;b.flash=Math.max(0,b.flash-dt);
  if(!b.built){b.bt+=dt;b.hp=Math.min(b.maxhp,b.hp+b.maxhp*.9*dt/b.T.t);if(b.bt>=b.T.t){b.built=1;b.hp=Math.max(b.hp,b.maxhp*.95);fxAnim('dust',b.x,b.y+b.hh-10,1.4,12);if(b.T.fw>1){toast(`${b.T.n}建造完成`);sfx('build')}}return}
  if(b.T.dmg){
@@ -1169,6 +1171,7 @@ function draw(){
  for(const tr of G.treasures||[])if(vis(tr.x,tr.y)){const bob=Math.sin(G.t*3)*3;ctx.fillStyle='rgba(255,215,80,.3)';ctx.beginPath();ctx.ellipse(tr.x,tr.y+4,30,12,0,0,7);ctx.fill();ctx.fillStyle='#6b3f1d';ctx.fillRect(tr.x-18,tr.y-22+bob,36,24);ctx.fillStyle='#8a5a2a';ctx.fillRect(tr.x-18,tr.y-30+bob,36,10);ctx.fillStyle='#f6c445';ctx.fillRect(tr.x-18,tr.y-22+bob,36,4);ctx.fillRect(tr.x-3,tr.y-24+bob,6,10);ctx.strokeStyle='#3b2410';ctx.lineWidth=2;ctx.strokeRect(tr.x-18,tr.y-30+bob,36,32)}
  for(const u of G.sel){ctx.strokeStyle='#7dff9a';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(u.x,u.y+2,u.T.r+6,(u.T.r+6)*.45,0,0,7);ctx.stroke()}
  if(G.selB){const b=G.selB;ctx.strokeStyle='#7dff9a';ctx.lineWidth=3;ctx.strokeRect(b.x-b.hw+2,b.y-b.hh+2,b.hw*2-4,b.hh*2-4);
+  if(b.T.burn){ctx.strokeStyle='rgba(255,150,50,.6)';ctx.setLineDash([8,8]);ctx.beginPath();ctx.arc(b.x,b.y,b.T.rng,0,7);ctx.stroke();ctx.setLineDash([])}
   if(b.T.dmg){ctx.strokeStyle='rgba(255,255,255,.3)';ctx.setLineDash([8,8]);ctx.beginPath();ctx.arc(b.x,b.y,b.T.rng*(1+.1*(b.team==='p'?G.resLv.tow||0:0)),0,7);ctx.stroke();ctx.setLineDash([])}
   if(b.team==='p'&&b.q&&['castle','barracks','archery','monastery'].includes(b.type)){ctx.strokeStyle='rgba(125,255,154,.7)';ctx.setLineDash([6,6]);ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(G.rally.x,G.rally.y);ctx.stroke();ctx.setLineDash([]);flag(G.rally.x,G.rally.y)}}
  ctx.fillStyle='rgba(0,0,0,.22)';ctx.beginPath();
@@ -1208,7 +1211,7 @@ function drawPlacement(){
  const p=placeCell(G.placing);
  for(let y=p.r;y<p.r+T.fh;y++)for(let x=p.c;x<p.c+T.fw;x++){const good=inb(x,y)&&inBase(x,y)&&!grid[ci(x,y)]&&!bocc[ci(x,y)]&&!nocc[ci(x,y)];ctx.fillStyle=good?'rgba(125,255,154,.35)':'rgba(255,80,80,.45)';ctx.fillRect(x*TS+2,y*TS+2,TS-4,TS-4)}
  if(T.img){const s=SH['b_'+T.img];if(s){ctx.globalAlpha=.55;ctx.drawImage(s.img,p.c*TS,(p.r+T.fh)*TS-s.fh+8);ctx.globalAlpha=1}}
- if(T.rng){ctx.strokeStyle='rgba(255,255,255,.35)';ctx.setLineDash([8,8]);ctx.beginPath();ctx.arc((p.c+T.fw/2)*TS,(p.r+T.fh/2)*TS,T.rng*(1+.1*(G.resLv.tow||0)),0,7);ctx.stroke();ctx.setLineDash([])}
+ if(T.rng){ctx.strokeStyle=T.burn?'rgba(255,150,50,.7)':'rgba(255,255,255,.35)';ctx.setLineDash([8,8]);ctx.beginPath();ctx.arc((p.c+T.fw/2)*TS,(p.r+T.fh/2)*TS,T.rng*(T.burn?1:1+.1*(G.resLv.tow||0)),0,7);ctx.stroke();ctx.setLineDash([])}
 }
 function drawNode(n){
  const sh=n.shake>0?Math.sin(G.t*70)*2.5:0;
