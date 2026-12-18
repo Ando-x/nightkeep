@@ -94,6 +94,17 @@ button{font:inherit;color:inherit}
 .stat small{display:block;font-family:"Noto Sans SC";font-size:12.5px;color:#e8d6ae;font-weight:500}
 #save{font-size:12px;color:#6b5236;margin-top:8px}
 .credit{font-size:12px;color:#c9b48e;margin-top:10px}
+#pick{position:fixed;inset:0;background:rgba(16,12,9,.78);display:grid;place-items:center;z-index:6;padding:14px}
+#pick[hidden]{display:none}
+#pickBox{width:min(860px,100%);max-height:100%;overflow:auto;text-align:center}
+#pickBox h2{margin:0 0 4px;font-size:24px}
+#pickBox .sub{font-size:13.5px;color:#6b5236;margin:0 0 12px}
+#pickC{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:10px}
+.rc{position:relative;display:grid;gap:6px;align-content:start;text-align:left;background:#f6e9c6;border:3px solid var(--rc);border-radius:10px;padding:12px 14px 14px;cursor:pointer;color:var(--ink);box-shadow:0 4px 0 var(--rc);min-height:150px}
+.rc:hover{transform:translateY(-3px);background:#fff3d2}.rc.dis{opacity:.45;cursor:not-allowed;transform:none}
+.rc small{font-size:12px;font-weight:700;color:var(--rc)}.rc b{font-size:19px}.rc span{font-size:14px;line-height:1.45}
+.rc em{font-style:normal;font-weight:700;font-size:13px;color:#a3361f}.rc i{position:absolute;right:10px;top:8px;font-style:normal;font-family:'Pixelify Sans';color:#b09a70}
+.relics{display:flex;flex-wrap:wrap;gap:3px;margin-top:4px}.relics span{font-size:11.5px;font-weight:700;border-radius:4px;padding:0 6px;border:1px solid;background:#fff7e0}
 #tree{position:fixed;inset:0;background:rgba(16,12,9,.82);display:grid;place-items:center;z-index:5;padding:14px}
 #tree[hidden]{display:none}
 #treeBox{width:min(1180px,100%);max-height:100%;overflow:auto;position:relative}
@@ -160,6 +171,7 @@ button{font:inherit;color:inherit}
  </div>
 </div>
 
+<div id="pick" hidden><div id="pickBox" class="paper"><h2 id="pickT"></h2><p id="pickD" class="sub"></p><div id="pickC"></div><div id="pickF"></div></div></div>
 <div id="tree" hidden><div id="treeBox" class="paper"><h2>科技树<label style="margin-left:auto;font-size:13px;font-weight:700;display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="treeAll" style="width:18px;height:18px"> 显示全部（含未解锁）</label><button class="tbtn red" id="treeX" style="margin-left:10px">关闭 · T</button></h2><p class="sub">一本 → 二本 → 三本。默认只展开已拥有和现在就能做的项目；连线表示前置建筑；点击建筑可以开始建造，点击 ⚔ 训练，点击 ◆ 研究。绿色是已拥有，橙色是现在就能做，灰色还没解锁。</p><div id="tcols"></div></div></div>
 <div id="over">
  <div class="card">
@@ -254,6 +266,44 @@ const META_UP=[
 const DMG={acid:{light:1,heavy:.7,shield:1,fly:0,bld:1.2},blast:{light:1.2,heavy:.8,shield:1.4,fly:0,bld:2},holy:{light:1.3,heavy:1.3,shield:1.2,fly:.5,bld:.8},slash:{light:1.5,heavy:.7,shield:.9,fly:0,bld:.6},pierce:{light:1.3,heavy:.5,shield:.2,fly:2,bld:.3},impact:{light:.75,heavy:1.8,shield:.5,fly:.5,bld:1.6},claw:{light:1,heavy:.8,shield:.7,fly:1,bld:.4},siege:{light:.9,heavy:.9,shield:.9,fly:0,bld:1.8},poison:{light:1,heavy:1,shield:1,fly:0,bld:.3},none:{}};
 const ATKN={acid:'酸爆',siege:'攻城',poison:'毒雾',blast:'爆破',holy:'神圣',slash:'斩击',pierce:'穿刺',impact:'破甲',claw:'爪击',none:'—'},ARMN={light:'轻甲',heavy:'重甲',shield:'盾甲',fly:'飞行',bld:'建筑'};
 const armOf=t=>t.isB?'bld':(t.elite&&t.T.armT!=='shield'?'heavy':t.T.armT||'light');
+// ---------- roguelike: relics, fates, events ----------
+const RAR={c:{n:'普通',col:'#6b5236',w:60},r:{n:'稀有',col:'#2f6fb0',w:28},e:{n:'史诗',col:'#8a3fc0',w:8},x:{n:'诅咒',col:'#a3361f',w:10}};
+const RELICS=[
+ {id:'r_whet',n:'磨刀石',rar:'c',max:3,d:'剑士、盾卫、圣殿骑士伤害 +15%'},
+ {id:'r_plate',n:'加厚板甲',rar:'c',max:3,d:'所有单位生命 +15%（含现有单位）'},
+ {id:'r_tower',n:'塔楼弓弦',rar:'c',max:3,d:'箭塔射速 +25%'},
+ {id:'r_arrows',n:'淬火箭头',rar:'c',max:3,d:'弓手、神射手、箭塔每支箭 +3 伤害'},
+ {id:'r_gold',n:'金矿脉',rar:'c',max:3,d:'农民每趟采金 +2'},
+ {id:'r_wood',n:'伐木号子',rar:'c',max:3,d:'农民每趟伐木 +2'},
+ {id:'r_bounty',n:'赏金猎人',rar:'c',max:3,d:'每杀一只杂兵额外 +1 金'},
+ {id:'r_house',n:'移民潮',rar:'c',max:3,d:'立刻获得 3 名农民，人口上限 +10'},
+ {id:'r_dawn',n:'黎明补给',rar:'c',max:2,d:'黎明补给翻倍'},
+ {id:'r_vamp',n:'嗜血',rar:'r',max:2,d:'近战单位造成伤害的 10% 转为治疗'},
+ {id:'r_crit',n:'致命一击',rar:'r',max:2,d:'我方攻击 15% 几率造成双倍伤害'},
+ {id:'r_frost',n:'冰霜箭',rar:'r',max:1,d:'箭塔命中使敌人减速 40%，持续 2 秒'},
+ {id:'r_martyr',n:'殉道者',rar:'r',max:2,d:'我方单位阵亡时，治疗周围友军 40 点'},
+ {id:'r_reinforce',n:'援军号角',rar:'r',max:2,d:'每波尸潮来袭时，城堡前出现 3 名剑士'},
+ {id:'r_bomb',n:'腐化不稳',rar:'r',max:2,d:'敌人死亡时 12% 几率爆炸，伤害周围敌人'},
+ {id:'r_haste',n:'急行军',rar:'r',max:2,d:'我方单位移速 +15%'},
+ {id:'r_fortify',n:'城墙学',rar:'r',max:2,d:'建筑生命 +30%，木栅栏再翻倍'},
+ {id:'r_meteor',n:'天降火雨',rar:'e',max:2,d:'夜里每 20 秒向基地附近最密集的敌群砸下火球'},
+ {id:'r_angel',n:'守护天使',rar:'e',max:1,d:'城堡第一次被摧毁时以 50% 生命复活'},
+ {id:'r_army',n:'王国征兵',rar:'e',max:1,d:'所有单位训练时间 −40%'},
+ {id:'r_golden',n:'点金术',rar:'e',max:2,d:'每熬过一夜额外 +2 魂晶'},
+ {id:'c_blood',n:'血之契约',rar:'x',max:1,d:'我方与箭塔伤害 +35%，但所有单位生命 −20%'},
+ {id:'c_greed',n:'贪婪',rar:'x',max:1,d:'采集收入 +60%，但夜里敌人数量 +20%'},
+ {id:'c_glass',n:'玻璃大炮',rar:'x',max:1,d:'箭塔伤害翻倍，但所有建筑生命 −40%'},
+ {id:'c_frail',n:'孤注一掷',rar:'x',max:1,d:'城堡生命 −30%，但每熬过一夜 +3 魂晶、+200 金'},
+];
+const FATES=[
+ {id:'f_bloodmoon',n:'血月',d:'敌人生命与伤害 +25%；本局魂晶 ×1.5'},
+ {id:'f_plenty',n:'丰饶之年',d:'金矿储量 ×1.6，树木再生加倍，黎明补给 +50%'},
+ {id:'f_mist',n:'迷雾之地',d:'夜晚更暗、灯光范围缩小；攻破营地奖励 ×1.5'},
+ {id:'f_iron',n:'铁壁',d:'开局多 2 座箭塔；营地守军 +30%'},
+ {id:'f_frenzy',n:'狂潮',d:'杂兵数量 ×1.4 但生命 −25%；每杀一只杂兵多 +1 金'},
+ {id:'f_trader',n:'商路',d:'每天黎明都有流浪商人，商品 75 折'},
+];
+const R=id=>(G&&G.rel&&G.rel[id])||0;
 const AN={
  pawn:{hammer:['pawn_hammer',3,8],idle:['pawn_idle',8,8],run:['pawn_run',6,12],atk:['pawn_atk',4,12],mine:['pawn_mine',6,10],chop:['pawn_chop',6,10],rgold:['pawn_rgold',6,12],rwood:['pawn_rwood',6,12]},
  war:{guard:['war_guard',6,10],idle:['war_idle',8,8],run:['war_run',6,12],atk:['war_atk1',4,11],atk2:['war_atk2',4,11]},
@@ -368,7 +418,7 @@ function snapshot(){
  const ord=o=>{if(!o)return{k:'idle'};const k=o.k;if(k==='gather')return{k,n:G.nodes.indexOf(o.n),st:o.st==='work'?'to':o.st};if(k==='atk')return{k,t:o.t&&o.t.id};if(k==='repair')return{k,b:o.b&&o.b.id};const r={k};if(o.x!==undefined){r.x=Math.round(o.x);r.y=Math.round(o.y)}return r};
  let gs='';for(let i=0;i<N;i++)gs+=grid[i];
  return{v:1,runId:G.runId,day:G.day,phase:G.phase,pt:r1(G.pt),t:r1(G.t),gold:Math.floor(G.gold),wood:Math.floor(G.wood),kills:G.kills,campKills:G.campKills,coresRun:G.coresRun,tier:G.tier,res:G.res,resLv:G.resLv,
-  rally:{x:Math.round(G.rally.x),y:Math.round(G.rally.y)},campTotal:G.campTotal,campW0:G.campW0,uid:G.uid,wave:G.wave,surges:G.surges,streamT:r1(G.streamT),boss:G.boss||null,bossCarry:G.bossCarry||null,bossQueue:G.bossQueue||[],bossFrac:G.bossFrac||1,duskWarned:G.duskWarned||0,
+  rally:{x:Math.round(G.rally.x),y:Math.round(G.rally.y)},campTotal:G.campTotal,campW0:G.campW0,uid:G.uid,wave:G.wave,surges:G.surges,streamT:r1(G.streamT),boss:G.boss||null,bossCarry:G.bossCarry||null,rel:G.rel,fate:G.fate,popBonus:G.popBonus||0,angelUsed:G.angelUsed||0,treasures:(G.treasures||[]).map(t=>({x:Math.round(t.x),y:Math.round(t.y)})),bossQueue:G.bossQueue||[],bossFrac:G.bossFrac||1,duskWarned:G.duskWarned||0,
   grid:gs,gates:GATES.map(g=>g.open?1:0),cam:{x:Math.round(cam.x),y:Math.round(cam.y),z:cam.z},
   nodes:G.nodes.map(n=>[n.k,n.c,n.r,Math.round(n.amt),n.max,n.img,r1(n.regrow)]),
   blds:G.blds.filter(b=>b.hp>0).map(b=>({i:b.id,ty:b.type,tm:b.team,c:b.c,r:b.r,hp:Math.round(b.hp),mh:b.maxhp,bu:b.built,bt:r1(b.bt),q:b.q||undefined,rs:b.rs||undefined,im:b.img2})),
@@ -390,7 +440,7 @@ function loadRun(R){
  for(let i=0;i<N;i++)grid[i]=+S.grid[i]||0;bocc.fill(null);nocc.fill(null);buildDecor();terrainDirty=true;
  GATES.forEach((g,i)=>g.open=!!S.gates[i]);
  G=freshG();
- for(const k of ['day','phase','pt','t','gold','wood','kills','campKills','coresRun','tier','res','resLv','rally','campTotal','campW0','wave','surges','streamT','boss','duskWarned','runId','bossCarry','bossQueue','bossFrac'])if(S[k]!==undefined)G[k]=S[k];
+ for(const k of ['day','phase','pt','t','gold','wood','kills','campKills','coresRun','tier','res','resLv','rally','campTotal','campW0','wave','surges','streamT','boss','duskWarned','runId','bossCarry','bossQueue','bossFrac','rel','fate','popBonus','angelUsed','treasures'])if(S[k]!==undefined)G[k]=S[k];
  S.nodes.forEach(([k,c,r,amt,max,img,rg])=>{addNode(k,c,r,max,img);const n=G.nodes[G.nodes.length-1];n.amt=amt;n.regrow=rg});
  const byId=new Map();
  for(const d of S.blds){const b=placeB(d.ty,d.c,d.r,d.tm,!!d.bu);b.id=d.i;b.hp=d.hp;b.maxhp=d.mh;b.bt=d.bt||0;if(d.tm==='p'){b.q=d.q||[];b.rs=d.rs||null}if(d.im)b.img2=d.im;byId.set(b.id,b)}
@@ -498,7 +548,7 @@ let G=null,cam={x:0,y:0,z:.8},VW=800,VH=600,dpr=1;
 function freshG(){return{t:0,day:1,phase:'day',pt:DAY_LEN,gold:350+mu('cache')*150,wood:150,kills:0,campKills:0,coresRun:0,
   units:[],blds:[],nodes:[],fx:[],proj:[],clouds:[],corpses:[],caches:[],camps:[],res:{},resLv:{},tier:1,
   sel:[],selB:null,groups:{},speed:1,paused:false,over:false,wave:0,waveT:0,threat:0,surges:[],streamT:2,
-  rally:{x:14.5*TS,y:17.5*TS},placing:null,uid:1,pathDirty:true,pathVer:0,hs:0,hsCool:0,shake:0,satWarned:0,runId:Date.now().toString(36)+Math.random().toString(36).slice(2,6)}}
+  rel:{},fate:null,popBonus:0,angelUsed:0,treasures:[],metT:8,rally:{x:14.5*TS,y:17.5*TS},placing:null,uid:1,pathDirty:true,pathVer:0,hs:0,hsCool:0,shake:0,satWarned:0,runId:Date.now().toString(36)+Math.random().toString(36).slice(2,6)}}
 function newGame(){
  buildMap();terrainDirty=true;
  G=freshG();
@@ -527,15 +577,15 @@ function newGame(){
  buildMiniBase();
  setTab('rec');
  toast('第 1 天：农民会自动采集。出城清理腐化营地，营地越少夜晚越安全。');
- setTimeout(()=>saveRun(false,true),500);
+ setTimeout(()=>pickFate(),400);
 }
 function addU(type,x,y,team){
  const T=team==='p'?UT[type]:ET[type];
  const u={id:G.uid++,type,T,team,x,y,kx:0,ky:0,face:team==='p'?1:-1,cd:rnd(0,.5),rt:0,o:{k:'idle'},tgt:null,carry:0,hurtT:99,
   anim:'idle',at:rnd(0,2),atk:null,flash:0,squash:0,hx:x,hy:y,fly:!!T.fly,wob:rnd(0,6)};
  let hp=T.hp,arm=T.arm||0;
- if(team==='p'){hp*=1+.1*(G.resLv.arm||0);arm+=G.resLv.arm||0}
- else{const m=diff();hp*=T.fodder?1+.07*(G.day-1):m.hp;u.dm=T.fodder?1+.05*(G.day-1):m.dmg}
+ if(team==='p'){hp*=(1+.1*(G.resLv.arm||0))*(1+.15*R('r_plate'))*(R('c_blood')?.8:1);arm+=G.resLv.arm||0}
+ else{const m=diff();hp*=T.fodder?1+.07*(G.day-1):m.hp;u.dm=T.fodder?1+.05*(G.day-1):m.dmg;if(G.fate==='f_bloodmoon'){hp*=1.25;u.dm*=1.25}if(G.fate==='f_frenzy'&&T.fodder)hp*=.75}
  u.hp=u.maxhp=Math.round(hp);u.arm=arm;
  G.units.push(u);return u;
 }
@@ -548,6 +598,7 @@ function placeB(type,c,r,team,done){
  const T=BT[type];
  const b={id:G.uid++,type,T,team,c,r,x:(c+T.fw/2)*TS,y:(r+T.fh/2)*TS,hw:T.fw*TS/2,hh:T.fh*TS/2,cells:[],
   hp:done?T.hp:T.hp*.1,maxhp:T.hp,isB:1,built:done?1:0,bt:0,q:[],cd:rnd(0,1),a:0,flash:0,hurtT:99,face:1};
+ if(team==='p'&&G.rel){let f=(1+.3*R('r_fortify'))*(type==='wall'&&R('r_fortify')?2:1)*(R('c_glass')?.6:1);if(f!==1){b.maxhp=Math.round(b.maxhp*f);b.hp=done?b.maxhp:b.hp*f}}
  if(type==='tower'&&team==='p'){b.maxhp=Math.round(T.hp*(1+.3*(G.resLv.tow||0)));if(done)b.hp=b.maxhp}
  if(team==='e')b.q=null;
  for(let y=r;y<r+T.fh;y++)for(let x=c;x<c+T.fw;x++){const i=ci(x,y);bocc[i]=b;b.cells.push(i)}
@@ -594,7 +645,7 @@ function spawnCamp(tier){
 function fillGuards(camp,night){
  const TI=TIER[camp.tier];
  camp.guards=camp.guards.filter(u=>u.hp>0&&u.o.k==='guard');
- let want=TI.guard(G.day);if(night)want=Math.round(want*1.6);
+ let want=TI.guard(G.day);if(night)want=Math.round(want*1.6);if(G.fate==='f_iron')want=Math.round(want*1.3);
  const need=Math.max(0,want-camp.guards.length);
  for(let i=0;i<need;i++){
   const a=rnd(0,6.28),rr=rnd(camp.main.hw+40,camp.main.hw+150);
@@ -632,11 +683,14 @@ function hit(t,amt,src,opt){
  if(t.T&&t.T.evade&&src&&src.T&&src.T.proj&&Math.random()<t.T.evade){if(onScreen(t.x,t.y))dmgNum(t.x,t.y-50,0,'#9aa3ad',false,true);const f=G.fx[G.fx.length-1];if(f&&f.k==='num')f.s='闪避';return}
  const at=src&&src.T&&src.T.atk,mult=at&&DMG[at]?(DMG[at][armOf(t)]??1):1;
  amt*=mult;if(!t.isB&&t.team==='p'&&t.bless>G.t)amt*=G.res.halo?.65:.8;
+ let crit=0;if(src&&src.team==='p'&&t.team==='e'&&R('r_crit')&&Math.random()<.15*R('r_crit')){amt*=2;crit=1}
  let a=Math.max(Math.ceil(amt*.25),Math.round(amt-(t.arm||0)));if(a<1)a=1;
  t.hp-=a;t.hurtT=0;t.flash=.13;
  if(!t.isB&&t.team==='e'&&src&&!src.isB&&src.team==='p'&&src.hp>0&&!t.T.boss&&(!t.tgt||t.tgt.isB)&&dist(t,src)<200&&!src.fly){t.tgt=src;t.rt=1.5}
  if(!t.isB&&t.team==='p'&&src&&!src.isB&&src.team==='e'&&src.hp>0&&G.t-(t.callT||0)>.5){t.callT=G.t;near(t.x,t.y,360,e=>{if(e.team==='p'&&e!==t&&!e.T.worker&&!e.T.heal&&(e.o.k==='idle'||e.o.k==='amove')&&(!e.tgt||e.tgt.hp<=0||e.tgt.isB))e.tgt=src})}
- const heavy=a>=30||(opt&&opt.heavy);
+ const heavy=a>=30||crit||(opt&&opt.heavy);
+ if(t.team==='e'&&src&&src.isB&&src.type==='tower'&&R('r_frost'))t.slowT=G.t+2;
+ if(src&&src.team==='p'&&!src.isB&&!src.T.proj&&R('r_vamp')&&src.hp>0)src.hp=Math.min(src.maxhp,src.hp+a*.1*R('r_vamp'));
  if(!t.isB){
   t.squash=.16;
   if(src&&!t.T.boss){const dx=t.x-src.x,dy=t.y-src.y,d=Math.hypot(dx,dy)||1,k=(src.T&&src.T.kb||.3)*(t.T.r>25?.3:1)*150;t.kx+=dx/d*k;t.ky+=dy/d*k}
@@ -647,6 +701,7 @@ function hit(t,amt,src,opt){
   if(t.team==='p'||t.isB||t.elite||heavy||!t.T.fodder)dmgNum(t.x,t.y-(t.isB?t.hh+10:50)*(t.elite?1.25:1),a,t.team==='p'?'#ff7b6b':res?'#9aa3ad':(eff||heavy)?'#ffd23f':'#fff',eff||heavy,res);
   if(heavy){shake(3);hitstop(.05);sfx('heavy',t.x,t.y)}
  }
+ if(t.hp<=0&&t.type==='castle'&&t.team==='p'&&R('r_angel')&&!G.angelUsed){G.angelUsed=1;t.hp=t.maxhp*.5;banner('守护天使','城堡以 50% 生命复活了！');shake(12);sfx('dawn');return}
  if(t.hp<=0)kill(t,src);
 }
 function splashAt(x,y,r,amt,team,src){
@@ -662,7 +717,7 @@ function kill(t,src){
   G.corpses.push({k:'ruin',x:t.x,y:t.y,w:t.hw,h:t.hh,t:0,T:20});
   if(t.camp&&t.camp.main===t){
    const camp=t.camp,TI=TIER[camp.tier],night=G.phase==='night';
-   G.campKills++;sfx('coin');G.gold+=TI.rw[0];G.wood+=TI.rw[1];
+   G.campKills++;sfx('coin');const mm=G.fate==='f_mist'?1.5:1;G.gold+=Math.round(TI.rw[0]*mm);G.wood+=Math.round(TI.rw[1]*mm);
    const cores=TI.rw[2]+(night?TI.rwN:0);G.coresRun+=cores;
    toast(`攻破${TI.n}！+${TI.rw[0]} 金 +${TI.rw[1]} 木${cores?` +${cores} 魂晶`:''}${night?'（夜袭加成）':''}`,'good');
    G.fx.push({k:'txt',x:t.x,y:t.y-t.hh-30,s:cores?`+${cores} 魂晶`:'营地攻破',col:'#ffd23f',t:0,T:1.8});
@@ -682,8 +737,8 @@ function kill(t,src){
    G.corpses.push({k:'body',u:t,x:t.x,y:t.y,face:t.face,sc:scOf(t),ax:axOf(t),t:0,T:t.T.fodder?1.3:t.elite?3:2.4,dir:(t.kx||-t.face)>0?1:-1});
    fxAnim(t.team==='e'?'pdust':'dust',t.x,t.y-14,1.2,14);sfx('death',t.x,t.y,t.team==='p'?1.3:1);
   }
-  if(t.team==='e'){G.kills++;G.gold+=t.T.bounty*(t.elite?5:1);if(t.elite)G.wood+=15;if(t.elite&&onScreen(t.x,t.y)){shake(5);hitstop(.05);G.fx.push({k:'txt',x:t.x,y:t.y-80,s:'精英击破',col:'#ffb347',t:0,T:1.1,small:1})}if(t.T.boss){G.coresRun+=3;toast(`${t.T.n}倒下了！+3 魂晶`,'good');shake(14);hitstop(.12);G.fx.push({k:'txt',x:t.x,y:t.y-140,s:'首领击破！',col:'#ffd23f',t:0,T:2})}}
-  else{G.sel=G.sel.filter(s=>s!==t);G.deathBy=G.deathBy||{};const k=(src&&src.type||'?')+(src&&src.elite?'*':'');G.deathBy[k]=(G.deathBy[k]||0)+1}
+  if(t.team==='e'){G.kills++;G.gold+=t.T.bounty*(t.elite?5:1)+(t.T.fodder?R('r_bounty')+(G.fate==='f_frenzy'?1:0):0);if(R('r_bomb')&&!t.T.boss&&Math.random()<.12*R('r_bomb')){fxAnim('expl',t.x,t.y-10,1,18);splashAt(t.x,t.y,80,45,'p',{T:{atk:'blast',kb:.5},x:t.x,y:t.y,team:'p'})}if(t.elite)G.wood+=15;if(t.elite&&onScreen(t.x,t.y)){shake(5);hitstop(.05);G.fx.push({k:'txt',x:t.x,y:t.y-80,s:'精英击破',col:'#ffb347',t:0,T:1.1,small:1})}if(t.T.boss){G.coresRun+=3;toast(`${t.T.n}倒下了！+3 魂晶`,'good');shake(14);hitstop(.12);G.fx.push({k:'txt',x:t.x,y:t.y-140,s:'首领击破！',col:'#ffd23f',t:0,T:2})}}
+  else{G.sel=G.sel.filter(s=>s!==t);if(R('r_martyr')&&!t.T.worker){fxAnim('heal_fx',t.x,t.y,1.2,16,{ay:136});near(t.x,t.y,160,e=>{if(e.team==='p'&&e!==t&&e.hp>0)e.hp=Math.min(e.maxhp,e.hp+40*R('r_martyr'))})}G.deathBy=G.deathBy||{};const k=(src&&src.type||'?')+(src&&src.elite?'*':'');G.deathBy[k]=(G.deathBy[k]||0)+1}
   if(src&&onScreen(t.x,t.y)&&(t.T.boss||t.T.r>20))hitstop(.06);
  }
 }
@@ -703,7 +758,7 @@ const axOf=u=>u.T.sp==='lan'?[152,198]:[96,136];
 function setAnim(u,a){if(u.anim!==a){u.anim=a;u.at=0}}
 function steer(u,tx,ty,dt){
  const dx=tx-u.x,dy=ty-u.y,d=Math.hypot(dx,dy);if(d<1)return true;
- const s=u.T.spd*(u.charge?2.1:1)*(u.rallyT>G.t?1.2:1)*dt;const mx=dx/d*Math.min(s,d),my=dy/d*Math.min(s,d);
+ const s=u.T.spd*(u.charge?2.1:1)*(u.team==='p'?1+.15*R('r_haste'):1)*(u.slowT>G.t?.6:1)*(u.rallyT>G.t?1.2:1)*dt;const mx=dx/d*Math.min(s,d),my=dy/d*Math.min(s,d);
  if(Math.abs(dx)>2)u.face=dx<0?-1:1;
  tryMove(u,mx,my);
  if(!u.fly)setAnim(u,u.carry?(u.ck==='gold'?'rgold':'rwood'):'run');
@@ -827,7 +882,7 @@ function bossAbil(u,dt){
    if(best){sfx('blink',best.x,best.y);fxAnim('pdust',u.x,u.y-20,1.8,14);const a=rnd(0,6.28);let x=best.x+Math.cos(a)*40,y=best.y+Math.sin(a)*30;if(blockedFor(x,y)){x=best.x;y=best.y}u.x=x;u.y=y;u.tgt=best;u.kx=u.ky=0;fxAnim('pdust',u.x,u.y-20,1.8,14);if(onScreen(u.x,u.y))G.fx.push({k:'txt',x:u.x,y:u.y-130,s:'闪现！',col:'#8ff4ff',t:0,T:1})}else u.blT=1.5}}
  if(T.banner)near(u.x,u.y,220,e=>{if(e.team===u.team&&e!==u)e.rallyT=G.t+.3});
 }
-function dmgOf(u){return u.T.dmg*(u.team==='p'?(1+.15*(G.resLv.wep||0))*(u.T.col==='r'&&G.res.crusade?1.3:1):(u.dm||1)*(u.rallyT>G.t?1.25:1))}
+function dmgOf(u){return (u.T.dmg+(u.team==='p'&&u.T.proj?3*R('r_arrows'):0))*(u.team==='p'?(1+.15*(G.resLv.wep||0))*(u.T.col==='r'&&G.res.crusade?1.3:1)*(u.T.cleave?1+.15*R('r_whet'):1)*(1+.35*R('c_blood')):(u.dm||1)*(u.rallyT>G.t?1.25:1))}
 function impact(u,t){
  const T=u.T;
  if(T.heal){sfx('heal',u.x,u.y);const H=e=>{const h=T.heal;e.hp=Math.min(e.maxhp,e.hp+h);fxAnim('heal_fx',e.x,e.y,.7,16,{follow:e,ay:136});dmgNum(e.x,e.y-54,h,'#7dff9a')};
@@ -873,8 +928,8 @@ function gather(u,o,dt){
  } else if(o.st==='work'){
   setAnim(u,n.k==='gold'?'mine':'chop');o.wt-=dt;
   if(n.amt<=0){o.st='to';return}
-  if(o.wt<=0){const amt=Math.min(n.amt,(n.k==='gold'?5:7)+2*(G.resLv.gath||0));n.amt-=amt;u.carry=amt;u.ck=n.k;o.st='back';n.shake=.2;
-   if(n.amt<=0){if(n.k==='wood'){n.regrow=45}else toast('一处金矿采空了','bad')}}
+  if(o.wt<=0){const amt=Math.min(n.amt,Math.round(((n.k==='gold'?5:7)+2*(G.resLv.gath||0)+2*R(n.k==='gold'?'r_gold':'r_wood'))*(1+.6*R('c_greed'))));n.amt-=amt;u.carry=amt;u.ck=n.k;o.st='back';n.shake=.2;
+   if(n.amt<=0){if(n.k==='wood'){n.regrow=G.fate==='f_plenty'?22:45}else toast('一处金矿采空了','bad')}}
  } else {
   if(edgeDist(u,cs)<16){if(u.ck==='gold')G.gold+=u.carry;else G.wood+=u.carry;if(onScreen(u.x,u.y))G.fx.push({k:'txt',x:u.x,y:u.y-56,s:'+'+u.carry,col:u.ck==='gold'?'#ffd23f':'#e0a86a',t:0,T:.8,small:1});u.carry=0;o.st='to';if(nodeLoad(n)>n.cap)assignWorker(u)}
   else{const tx=clamp(u.x,cs.x-cs.hw,cs.x+cs.hw),ty=clamp(u.y,cs.y-cs.hh,cs.y+cs.hh);goTo(u,tx,ty,dt,4,cs)}
@@ -906,7 +961,7 @@ function updBld(b,dt){
   b.cd-=dt;const p=b.team==='p';const tl=p?G.resLv.tow||0:0,rng=b.T.rng*(1+.1*tl);
   b.rt=(b.rt||0)-dt;
   if(b.rt<=0||!b.tgt||b.tgt.hp<=0||dist(b,b.tgt)>rng+30){b.rt=.25;b.tgt=null;let bd=1e9;near(b.x,b.y,rng,e=>{if(e.team!==b.team&&e.hp>0){const d=dist(b,e),pd=d-(b.team==='p'&&(e.T.deathBomb||e.T.cloud)?200:0);if(d<rng&&pd<bd){bd=pd;b.tgt=e}}})}
-  if(b.tgt){b.face=b.tgt.x<b.x?-1:1;if(b.cd<=0){b.cd=b.T.cd;b.shot=.5;sfx('bow',b.x,b.y,.7);const dm=b.T.dmg*(p?(1+.25*tl)*(1+.15*(G.resLv.wep||0)):diff().dmg);
+  if(b.tgt){b.face=b.tgt.x<b.x?-1:1;if(b.cd<=0){b.cd=b.T.cd/(p?1+.25*R('r_tower'):1);b.shot=.5;sfx('bow',b.x,b.y,.7);const dm=(b.T.dmg+(p?3*R('r_arrows'):0))*(p?(1+.25*tl)*(1+.15*(G.resLv.wep||0))*(R('c_glass')?2:1)*(1+.35*R('c_blood')):diff().dmg*(G.fate==='f_bloodmoon'?1.25:1));
    const sx=b.x,sy=b.y+b.hh-150;G.proj.push({sx,sy,tgt:b.tgt,tx:b.tgt.x,ty:b.tgt.y,t:0,T:Math.max(.2,dist(b,b.tgt)/800),dmg:dm,team:b.team,src:b,fire:p&&G.res.fire})}}
   b.shot=Math.max(0,(b.shot||0)-dt);
  }
@@ -914,7 +969,7 @@ function updBld(b,dt){
  if(b.q&&b.q.length){const q=b.q[0];q.t+=dt;if(q.t>=q.T){b.q.shift();const p=freeNear(b.x,b.y+b.hh+24);const u=addU(q.type,p.x,p.y,'p');fxAnim('dust',u.x,u.y-10,1,14);sfx('train',u.x,u.y);
    if(UT[q.type].worker){if(!assignWorker(u))toast('采集已饱和：这个农民暂时没有活干','bad')}else u.o={k:'amove',x:G.rally.x+rnd(-30,30),y:G.rally.y+rnd(-30,30)}}}
 }
-function popCap(){return Math.min(150,G.blds.reduce((s,b)=>s+(b.team==='p'&&b.built&&b.T.pop?b.T.pop:0),0))}
+function popCap(){return Math.min(180,(G.popBonus||0)+G.blds.reduce((s,b)=>s+(b.team==='p'&&b.built&&b.T.pop?b.T.pop:0),0))}
 function pop(){return G.units.reduce((s,u)=>s+(u.team==='p'?u.T.pop:0),0)+G.blds.reduce((s,b)=>s+(b.q?b.q.reduce((a,q)=>a+UT[q.type].pop,0):0),0)}
 
 /* ================= phases & waves ================= */
@@ -940,12 +995,13 @@ function startDay(){
  for(const u of G.units)if(u.team==='e'&&(u.o.k==='amove'||u.fly)&&!u.T.boss)u.burn=.5;
  for(const u of G.units)if(u.team==='e'&&u.T.boss&&u.o.k!=='guard'&&u.hp>0){const dx=u.x-CX(),dy=u.y-CY(),d=Math.hypot(dx,dy)||1;u.o={k:'flee',x:clamp(u.x+dx/d*2200,40,W-40),y:clamp(u.y+dy/d*2200,40,H-40)};u.fleeT=9;u.tgt=null;u.atk=null;toast(`${u.T.n}负伤撤退（剩余 ${Math.round(u.hp/u.maxhp*100)}%），下一夜还会回来！趁现在追击可以击杀它`,'bad')}
  G.camps.forEach(c=>fillGuards(c,false));
- const bonus=40+G.day*15;G.gold+=bonus;G.wood+=bonus;
+ const bonus=Math.round((40+G.day*15)*(1+R('r_dawn'))*(G.fate==='f_plenty'?1.5:1));
+ G.coresRun+=2*R('r_golden')+3*R('c_frail');G.gold+=200*R('c_frail');G.gold+=bonus;G.wood+=bonus;
  if(G.day%3===1)G.coresRun+=1;
  const g=GATES.find(g=>!g.open&&g.day===G.day);
  banner(`第 ${G.day} 天`,`黎明补给 +${bonus} 金 +${bonus} 木 · 阳光下的腐化者迅速消散 · 剩余营地 ${G.camps.length}/${G.campTotal}${g?` · 今夜${g.n}将被攻破`:''}`);
  if(g)setTimeout(()=>toast(`警告：今夜${g.n}的石墙会崩塌，提前布防！`,'bad'),1500);
- setTimeout(()=>saveRun(false),3200);
+ setTimeout(()=>{if(G&&!G.over)dawnFlow()},1700);
 }
 // night pressure follows surviving camps: direction ∝ camp weight, total is sub-linear
 const campW=c=>TIER[c.tier].weight;
@@ -973,12 +1029,13 @@ function enemyCount(){let n=0;for(const u of G.units)if(u.team==='e'&&u.o.k!=='g
 function nightSpawner(dt){
  const d=G.day,el=NIGHT_LEN-G.pt;
  if(el<3||G.pt<4||!G.camps.length)return;
- const tm=threatMult(),ramp=.55+1.1*(el/NIGHT_LEN);
+ const tm=threatMult()*(1+.2*R('c_greed'))*(G.fate==='f_frenzy'?1.4:1),ramp=.55+1.1*(el/NIGHT_LEN);
  G.streamT-=dt;
  if(G.streamT<=0&&enemyCount()<520){G.streamT=1.2;const c=pickCamp();spawnPack(Math.max(1,Math.round((1.3+d*.75)*ramp*tm*rnd(.6,1.4))),campSource(c),false)}
  for(const sg of G.surges){if(sg.done||el<sg.t)continue;sg.done=1;G.wave++;
   const c=pickCamp(),src=campSource(c),n=Math.round((20+d*11+d*d*.6)*sg.m*tm);
   spawnPack(n,src,true,sg.theme);
+  for(let i=0;i<3*R('r_reinforce');i++){const u=addU('war',CX()+200+rnd(-40,40),CY()+rnd(-60,60),'p');u.o={k:'amove',x:G.rally.x+rnd(-30,30),y:G.rally.y+rnd(-30,30)}}
   const ne=Math.floor((d-1)/2)+(G.wave===3?1:0);for(let i=0;i<ne;i++)makeElite(spawnE(pick(d>=5?['e_war','e_war','e_lan','e_arc']:['e_war','e_war','e_arc']),src.x+rnd(-60,60),src.y+rnd(-60,60)));
   shake(G.wave===3?10:6);sfx('horn');toast(`${G.wave===3?'最后一波尸潮！撑到天亮！':`第 ${G.wave} 波尸潮来袭！`}约 ${n} 只腐化者从${c.y<CY()?'北':'南'}方${TIER[c.tier].n}涌来${sg.theme?`，夹杂大量${ET[sg.theme].n}`:''}`,'bad');
   if(G.wave===2&&G.boss){const bu=spawnE(G.boss,src.x,src.y);sfx('roar');G.bossU=bu;const fr=G.bossFrac||1;if(fr<1)bu.hp=Math.max(1,Math.round(bu.maxhp*fr));banner(fr<1?`${ET[G.boss].n}卷土重来`:`首领来袭：${ET[G.boss].n}`,fr<1?`它带着上一夜的伤回来了（剩余 ${Math.round(fr*100)}% 生命）`:ET[G.boss].tip);shake(12);G.boss=null}
@@ -998,7 +1055,7 @@ function updPhase(dt){
  }
 }
 function darkness(){
- if(G.phase==='night'){const e=NIGHT_LEN-G.pt;return e<6?.35+.45*(e/6):G.pt<6?.8-.4*(1-G.pt/6):.8}
+ if(G.phase==='night'){const mx=G.fate==='f_mist'?.9:.8,e=NIGHT_LEN-G.pt;return e<6?.35+(mx-.35)*(e/6):G.pt<6?mx-.4*(1-G.pt/6):mx}
  if(G.pt<12)return .35*(1-G.pt/12);
  return 0;
 }
@@ -1024,6 +1081,9 @@ function update(dt){
  G.clouds=G.clouds.filter(c=>c.t<c.T);
  for(const n of G.nodes)if(n.k==='wood'&&n.amt<=0){n.regrow-=dt;if(n.regrow<=0){n.amt=n.max;fxAnim('dust',n.x,n.y-20,1.2,12)}}
  for(const n of G.nodes)if(n.shake>0)n.shake-=dt;
+ meteorTick(dt);
+ for(const tr of G.treasures||[]){if(tr.got)continue;for(const u of G.units)if(u.team==='p'&&u.hp>0&&!u.fly&&Math.hypot(u.x-tr.x,u.y-tr.y)<45){tr.got=1;G.gold+=200;G.wood+=200;sfx('coin');fxAnim('expl',tr.x,tr.y,.8,16);toast('打开宝箱：+200 金 +200 木','good');setTimeout(()=>{if(G&&!G.over)relicDraft('宝箱里的遗物')},400);break}}
+ G.treasures=(G.treasures||[]).filter(t=>!t.got);
  for(const c of G.caches){if(!c.alive)continue;for(const u of G.units)if(u.team==='p'&&u.hp>0&&!u.fly&&Math.hypot(u.x-c.x,u.y-c.y)<40){c.alive=false;G.gold+=120;G.wood+=120;G.coresRun+=1;toast('回收坠落魂晶 +120 金 +120 木 +1 魂晶','good');G.fx.push({k:'txt',x:c.x,y:c.y-40,s:'+1 魂晶',col:'#e59bff',t:0,T:1.6});fxAnim('expl',c.x,c.y,.8,16);break}}
  G.units=G.units.filter(u=>u.hp>0);
  G.blds=G.blds.filter(b=>b.hp>0);
@@ -1106,6 +1166,7 @@ function draw(){
  }
  for(const c of G.clouds){if(!vis(c.x,c.y))continue;const k=c.t/c.T,a=k<.1?k/.1:k>.8?(1-k)/.2:1;ctx.save();ctx.globalAlpha=.55*a;const g=ctx.createRadialGradient(c.x,c.y,0,c.x,c.y,c.r);g.addColorStop(0,'rgba(130,220,60,.8)');g.addColorStop(1,'rgba(80,160,30,0)');ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(c.x,c.y,c.r,c.r*.6,0,0,7);ctx.fill();ctx.fillStyle='rgba(200,255,140,.8)';for(let i=0;i<5;i++){const bx=c.x+Math.sin(i*2.3+c.t*1.3)*c.r*.6,by=c.y+Math.cos(i*1.7+c.t)*c.r*.3-((c.t*30+i*13)%30);ctx.beginPath();ctx.arc(bx,by,3,0,7);ctx.fill()}ctx.restore()}
  for(const c of G.caches)if(c.alive&&vis(c.x,c.y))drawCache(c);
+ for(const tr of G.treasures||[])if(vis(tr.x,tr.y)){const bob=Math.sin(G.t*3)*3;ctx.fillStyle='rgba(255,215,80,.3)';ctx.beginPath();ctx.ellipse(tr.x,tr.y+4,30,12,0,0,7);ctx.fill();ctx.fillStyle='#6b3f1d';ctx.fillRect(tr.x-18,tr.y-22+bob,36,24);ctx.fillStyle='#8a5a2a';ctx.fillRect(tr.x-18,tr.y-30+bob,36,10);ctx.fillStyle='#f6c445';ctx.fillRect(tr.x-18,tr.y-22+bob,36,4);ctx.fillRect(tr.x-3,tr.y-24+bob,6,10);ctx.strokeStyle='#3b2410';ctx.lineWidth=2;ctx.strokeRect(tr.x-18,tr.y-30+bob,36,32)}
  for(const u of G.sel){ctx.strokeStyle='#7dff9a';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(u.x,u.y+2,u.T.r+6,(u.T.r+6)*.45,0,0,7);ctx.stroke()}
  if(G.selB){const b=G.selB;ctx.strokeStyle='#7dff9a';ctx.lineWidth=3;ctx.strokeRect(b.x-b.hw+2,b.y-b.hh+2,b.hw*2-4,b.hh*2-4);
   if(b.T.dmg){ctx.strokeStyle='rgba(255,255,255,.3)';ctx.setLineDash([8,8]);ctx.beginPath();ctx.arc(b.x,b.y,b.T.rng*(1+.1*(b.team==='p'?G.resLv.tow||0:0)),0,7);ctx.stroke();ctx.setLineDash([])}
@@ -1253,6 +1314,7 @@ function lights(){
  for(const b of G.blds)if(b.team==='p'&&b.T.light)L.push([b.x,b.y,b.T.light*(b.built?1:.5)]);
  for(const u of G.units)if(u.team==='p')L.push([u.x,u.y-20,u.T.worker?110:150]);
  for(const f of G.fx)if(f.k==='anim'&&(f.sh==='expl'||f.sh==='expl2'||f.sh==='fire'))L.push([f.x,f.y,(f.sh==='fire'?90:170)*f.sc*(1-f.t/f.T)]);
+ if(G.fate==='f_mist')for(const l of L)l[2]*=.75;
  return L;
 }
 function lit(x,y,L){for(const l of L){const dx=x-l[0],dy=y-l[1];if(dx*dx+dy*dy<l[2]*l[2]*.8)return true}return false}
@@ -1285,6 +1347,7 @@ function drawMini(){
  if(miniBase)mctx.drawImage(miniBase,0,0,mw,mh);
  const night=G.phase==='night',L=night?lights():null;
  for(const n of G.nodes)if(n.amt>0){mctx.fillStyle=n.k==='gold'?'#ffd23f':'#1f4a1c';mctx.fillRect(n.x*sx-2,n.y*sy-2,4,4)}
+ for(const tr of G.treasures||[]){mctx.fillStyle='#ffd23f';mctx.fillRect(tr.x*sx-3,tr.y*sy-3,6,6);mctx.strokeStyle='#000';mctx.strokeRect(tr.x*sx-3,tr.y*sy-3,6,6)}
  for(const c of G.caches)if(c.alive){mctx.fillStyle='#e59bff';mctx.beginPath();mctx.arc(c.x*sx,c.y*sy,3,0,7);mctx.fill()}
  for(const b of G.blds){mctx.fillStyle=b.team==='p'?'#3e8da0':'#8a2fb0';mctx.fillRect((b.x-b.hw)*sx,(b.y-b.hh)*sy,Math.max(2,b.hw*2*sx),Math.max(2,b.hh*2*sy))}
  for(const k of G.camps){mctx.strokeStyle=k.tier===3?'#ff3d5a':k.tier===2?'#ff9d5c':'#ffe07a';mctx.lineWidth=1.5;mctx.strokeRect((k.main.x-k.main.hw)*sx-2,(k.main.y-k.main.hh)*sy-2,k.main.hw*2*sx+4,k.main.hh*2*sy+4)}
@@ -1404,6 +1467,7 @@ window.addEventListener('keydown',e=>{
  if(k===' '||k==='backspace'){e.preventDefault();if(k==='backspace'){centerOn(CX(),CY());return}if(G.sel.length){const c=G.sel.reduce((a,u)=>({x:a.x+u.x/G.sel.length,y:a.y+u.y/G.sel.length}),{x:0,y:0});centerOn(c.x,c.y)}else centerOn(CX(),CY())}
  if(k==='q'){G.sel=G.units.filter(u=>u.team==='p'&&!u.T.worker);G.selB=null;updSel()}
  if(k==='e'){G.sel=G.units.filter(u=>u.team==='p'&&u.T.worker&&u.o.k!=='gather');if(!G.sel.length)toast('没有空闲农民');updSel()}
+ if(G.modal){if(/^[1-3]$/.test(k)&&pickCb)pickCb(+k-1);return}
  if(/^[1-5]$/.test(k)){if(e.ctrlKey||e.metaKey){e.preventDefault();G.groups[k]=[...G.sel];toast(`编队 ${k}：${G.sel.length} 个单位`)}else if(G.groups[k]){G.sel=G.groups[k].filter(u=>u.hp>0);G.selB=null;updSel()}}
 });
 window.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
@@ -1483,7 +1547,7 @@ function recruit(k){
  if(pop()+T.pop>popCap()){toast(`人口已满（${popCap()}），建造民居提高上限`,'bad');return}
  const b=bs.reduce((a,b)=>b.q.length<a.q.length?b:a);if(b.q.length>=6){toast('训练队列已满','bad');return}
  if(T.worker){const si=satInfo();const queued=G.blds.flatMap(b=>b.q||[]).filter(q=>UT[q.type].worker).length;if(si.pawns+queued>=si.cap){toast(`采集已达上限（${si.cap}/${si.cap} 个位置已满）：再训练农民不会提高收入`,'bad')}}
- if(!pay(T.cost))return;b.q.push({type:k,t:0,T:T.t});
+ if(!pay(T.cost))return;b.q.push({type:k,t:0,T:T.t*(R('r_army')?.6:1)});
 }
 function startPlace(k){const T=BT[k];const m=missing(T,'b');if(m.length){toast('需要 '+m.join('、'),'bad');return}if(!afford(T.cost)){toast('资源不足','bad');return}G.placing=G.placing===k?null:k;if(G.placing)toast('点击城墙内的格子放置，右键取消；按住 Shift 拖动可连续放置')}
 function tryPlace(c,r,keep){const k=G.placing;if(!canPlace(k,c,r)){if(!keep)toast('不能放在这里：只能建在城墙之内（含隘口）的空格子上','bad');return}if(!pay(BT[k].cost)){G.placing=null;return}placeB(k,c,r,'p',false);if(!keep||!afford(BT[k].cost))G.placing=null;updGrid()}
@@ -1509,6 +1573,68 @@ function finishResearch(rs){
  else if(r.max)G.resLv[r.id]=(G.resLv[r.id]||0)+1;else G.res[r.id]=1;
  if(r.id==='tow')G.blds.forEach(b=>{if(b.type==='tower'&&b.team==='p'){const m=Math.round(BT.tower.hp*(1+.3*G.resLv.tow));b.hp+=m-b.maxhp;b.maxhp=m}});
  toast(`研究完成：${rs.n}`,'good');sfx('research');refreshGrid();if(treeOpen)renderTree();
+}
+
+/* ================= roguelike flow ================= */
+let pickCb=null;
+function showChoice(o){
+ if(!G)return;G.modal=true;const box=$('#pick');box.hidden=false;
+ $('#pickT').textContent=o.title;$('#pickD').textContent=o.desc||'';
+ $('#pickC').innerHTML=o.opts.map((c,i)=>`<button class="rc ${c.dis?'dis':''}" data-i="${i}" style="--rc:${c.col||'#6b5236'}"><small>${c.tag||''}</small><b>${c.name}</b><span>${c.desc}</span>${c.cost?`<em>${c.cost}</em>`:''}<i>${i+1}</i></button>`).join('');
+ $('#pickF').innerHTML=o.skip?`<button class="tbtn red" data-i="skip">${o.skip}</button>`:'';
+ pickCb=i=>{if(i!=='skip'){const c=o.opts[i];if(!c||c.dis)return;if(c.pick&&c.pick()===false)return}box.hidden=true;G.modal=false;pickCb=null;if(o.done)o.done()};
+}
+$('#pick').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-i]');if(b&&pickCb){e.preventDefault();sfx('click');pickCb(b.dataset.i==='skip'?'skip':+b.dataset.i)}});
+function relicCard(r,extra){const st=R(r.id);return{name:r.n+(st?` ${st+1}`:''),tag:RAR[r.rar].n+(r.max>1?` · 可叠加 ${st}/${r.max}`:''),desc:r.d,col:RAR[r.rar].col,...extra}}
+function rollRelics(k,pool){
+ const cand=(pool||RELICS).filter(r=>R(r.id)<r.max&&(r.rar!=='x'||G.day>=2));const out=[];
+ while(out.length<k&&cand.length){const tot=cand.reduce((a,r)=>a+RAR[r.rar].w,0);let x=Math.random()*tot;let i=0;for(;i<cand.length;i++){x-=RAR[cand[i].rar].w;if(x<=0)break}out.push(cand.splice(Math.min(i,cand.length-1),1)[0])}
+ return out;
+}
+function gainRelic(r){
+ G.rel[r.id]=(G.rel[r.id]||0)+1;sfx('research');toast(`获得遗物：${r.n}`,'good');
+ if(r.id==='r_house'){G.popBonus=(G.popBonus||0)+10;for(let i=0;i<3;i++){const u=addU('pawn',CX()-140+rnd(-30,30),CY()+rnd(-50,50),'p');assignWorker(u)}}
+ if(r.id==='r_plate'||r.id==='c_blood'){const f=r.id==='r_plate'?1.15:.8;for(const u of G.units)if(u.team==='p'){u.maxhp=Math.round(u.maxhp*f);u.hp=Math.min(u.maxhp,u.hp*f)}}
+ if(r.id==='r_fortify'||r.id==='c_glass'||r.id==='c_frail'){for(const b of G.blds)if(b.team==='p'){let f=r.id==='r_fortify'?1.3*(b.type==='wall'?2:1):r.id==='c_glass'?.6:(b.type==='castle'?.7:1);if(f!==1){b.maxhp=Math.round(b.maxhp*f);b.hp=Math.max(1,b.hp*f)}}}
+ refreshGrid();
+}
+function relicDraft(title,done){
+ const L=rollRelics(3);if(!L.length){done&&done();return}
+ showChoice({title:title||'黎明的馈赠',desc:'选择一件遗物，效果持续整局。同一件遗物可以叠加。',opts:L.map(r=>relicCard(r,{pick:()=>gainRelic(r)})),done});
+}
+function pickFate(){
+ const L=[...FATES].sort(()=>Math.random()-.5).slice(0,3);
+ showChoice({title:'选择本局的命运',desc:'每局随机给出三种命运，选择一种，它会改变整局的规则。',opts:L.map(f=>({name:f.n,tag:'命运',desc:f.d,col:'#3e6d8a',pick:()=>applyFate(f.id)})),done:()=>{toast(`命运：${FATES.find(f=>f.id===G.fate).n}`,'good');saveRun(false,true)}});
+}
+function applyFate(id){
+ G.fate=id;
+ if(id==='f_plenty')for(const n of G.nodes)if(n.k==='gold'){n.max=Math.round(n.max*1.6);n.amt=Math.round(n.amt*1.6)}
+ if(id==='f_iron'){for(const [c,r] of [[15,9],[15,24],[13,15],[13,19]]){if(G.blds.filter(b=>b.type==='tower'&&b.team==='p').length>=4+mu('tur'))break;if(canPlace('tower',c,r))placeB('tower',c,r,'p',true)}G.camps.forEach(c=>fillGuards(c,false))}
+}
+function dawnFlow(){
+ relicDraft('熬过了第 '+(G.day-1)+' 夜',()=>{dayEvent(()=>saveRun(false))});
+}
+function dayEvent(done){
+ if(G.day<2){done();return}
+ let ev=null;if(G.fate==='f_trader')ev='merchant';else if(Math.random()<.65){const W=[['merchant',3],['merc',2],['refugee',1.5],['shrine',1.5],['treasure',2]];let x=Math.random()*W.reduce((a,w)=>a+w[1],0);for(const [k,w] of W){x-=w;if(x<=0){ev=k;break}}}
+ const disc=G.fate==='f_trader'?.75:1;
+ const price=r=>({c:[120,100],r:[220,200],e:[380,320],x:[150,150]})[r.rar].map(v=>Math.round(v*disc));
+ if(ev==='merchant'){const L=rollRelics(3);if(!L.length){done();return}
+  showChoice({title:'流浪商人',desc:'一位商人冒险穿过荒原来到城下，愿意出售他的珍藏。',skip:'不买了',opts:L.map(r=>{const c=price(r);return relicCard(r,{cost:`${c[0]} 金 · ${c[1]} 木`,dis:!afford(c),pick:()=>{if(!pay(c))return false;gainRelic(r)}})}),done})}
+ else if(ev==='merc'){const M=[{n:'剑士小队',d:'4 名剑士',u:[['war',4]],c:[140,0]},{n:'枪骑兵',d:'2 名枪骑兵（无视科技）',u:[['lan',2]],c:[180,80]},{n:'弓手连',d:'6 名弓手',u:[['arc',6]],c:[150,150]},{n:'盾卫',d:'2 名盾卫（无视科技）',u:[['guard',2]],c:[160,120]}].sort(()=>Math.random()-.5).slice(0,3);
+  showChoice({title:'雇佣兵',desc:'一队雇佣兵在城门外扎营，只要付钱就为你而战。',skip:'打发他们走',opts:M.map(m=>({name:m.n,tag:'雇佣',desc:m.d,col:'#2f7d4a',cost:`${m.c[0]} 金${m.c[1]?` · ${m.c[1]} 木`:''}`,dis:!afford(m.c),pick:()=>{if(!pay(m.c))return false;for(const [t,k] of m.u)for(let i=0;i<k;i++){const u=addU(t,CX()+200+rnd(-40,40),CY()+rnd(-60,60),'p');u.o={k:'amove',x:G.rally.x+rnd(-30,30),y:G.rally.y+rnd(-30,30)}}toast(`${m.n}加入了你的军队`,'good')}})),done})}
+ else if(ev==='refugee'){showChoice({title:'难民',desc:'一群逃离腐化的村民来到城下请求庇护。',opts:[{name:'收留他们',tag:'事件',desc:'+3 名农民，人口上限 +5',col:'#2f7d4a',pick:()=>{G.popBonus=(G.popBonus||0)+5;for(let i=0;i<3;i++){const u=addU('pawn',CX()-140+rnd(-30,30),CY()+rnd(-50,50),'p');assignWorker(u)}}}],skip:'拒绝',done})}
+ else if(ev==='shrine'){const L=rollRelics(1,RELICS.filter(r=>r.rar==='r'||r.rar==='e'));const g=Math.floor(G.gold*.3),w=Math.floor(G.wood*.3);
+  showChoice({title:'古老神龛',desc:'荒原边缘出现一座发光的神龛，它渴望祭品。',skip:'离开',opts:L.length?[relicCard(L[0],{name:'献祭：'+L[0].n,cost:`献出 ${g} 金 · ${w} 木（30%）`,pick:()=>{G.gold-=g;G.wood-=w;gainRelic(L[0])}})]:[],done})}
+ else if(ev==='treasure'){for(let k=0;k<60;k++){const x=rnd(26*TS,(COLS-4)*TS),y=rnd(3*TS,(ROWS-3)*TS);if(blockedFor(x,y))continue;G.treasures=G.treasures||[];G.treasures.push({x,y});break}
+  showChoice({title:'失落的宝箱',desc:'斥候在荒原深处发现了一只宝箱（小地图上的金色标记）。派任意单位去拿，可得 200 金、200 木和一次遗物选择。',opts:[{name:'知道了',tag:'事件',desc:'宝箱会一直留在原地，直到被取走',col:'#b8860b'}],done})}
+ else done();
+}
+function meteorTick(dt){
+ if(!R('r_meteor')||G.phase!=='night')return;G.metT=(G.metT??8)-dt;if(G.metT>0)return;G.metT=20/R('r_meteor');
+ let best=null,bc=0;for(const e of G.units){if(e.team!=='e'||e.fly||e.hp<=0||Math.hypot(e.x-CX(),e.y-CY())>1800)continue;let c=0;near(e.x,e.y,120,f=>{if(f.team==='e')c++});if(c>bc){bc=c;best=e}}
+ if(!best||bc<3)return;const x=best.x,y=best.y;G.fx.push({k:'beam',x,y,t:0,T:.35});
+ setTimeout(()=>{if(!G||G.over)return;fxAnim('expl2',x,y,2.2,16);fxAnim('fire',x,y+10,1.6,12);sfx('boom',x,y);shake(8);splashAt(x,y,130,140,'p',{T:{atk:'blast',kb:.8},x,y,team:'p'})},350);
 }
 
 /* ================= tech tree window ================= */
@@ -1572,7 +1698,8 @@ function updSel(){
   el.innerHTML=`<h3>${IC(b.team==='p'?'shield':'sword')}${camp&&camp.main===b?TIER[camp.tier].n:b.T.n} · ${Math.ceil(b.hp)}/${b.maxhp}</h3>${body}`;
  } else {
   const si=satInfo();
-  el.innerHTML=`<h3><img src="ts/avatar.png" alt="">${G.phase==='day'?'白天：发展与出击':'夜晚：守住隘口'}</h3><p class="hint">${G.camps.length?`今夜预计攻势：北 ${attackSplit().n}% · 南 ${attackSplit().s}% · 强度 ${Math.round(threatMult()*100)}%`:''}</p><p class="hint">${G.phase==='day'?'采矿区在城堡西侧，地面敌人到不了。腐化营地分三档：★ 前哨、★★ 营寨（有箭塔）、★★★ 要塞（督军坐镇，需要大军）。':'成群的腐化者沿最短路线冲向城堡，每晚三次大尸潮，红色光环的是精英。用栅栏和箭塔堵住隘口。紫色光柱是坠落魂晶。夜鸦会从西边直扑采矿区。'}</p><p class="hint">采集 ${si.working}/${si.cap}${si.working>=si.cap?'（已饱和，再多农民也不会提高收入）':''} · 拖框选兵 · A+点击 进攻移动 · Q 全军 · E 空闲农民 · 方向键 视角 · 滚轮缩放</p>`;
+  const rl=Object.entries(G.rel||{}).map(([id,k])=>{const r=RELICS.find(x=>x.id===id);return r?`<span style="color:${RAR[r.rar].col};border-color:${RAR[r.rar].col}" title="${r.d}">${r.n}${k>1?'×'+k:''}</span>`:''}).join('');const fa=FATES.find(f=>f.id===G.fate);
+  el.innerHTML=`<h3><img src="ts/avatar.png" alt="">${G.phase==='day'?'白天：发展与出击':'夜晚：守住隘口'}</h3>${fa||rl?`<div class="relics">${fa?`<span style="color:#3e6d8a;border-color:#3e6d8a" title="${fa.d}">命运·${fa.n}</span>`:''}${rl}</div>`:''}<p class="hint">${G.camps.length?`今夜预计攻势：北 ${attackSplit().n}% · 南 ${attackSplit().s}% · 强度 ${Math.round(threatMult()*100)}%`:''}</p><p class="hint">${G.phase==='day'?'采矿区在城堡西侧，地面敌人到不了。腐化营地分三档：★ 前哨、★★ 营寨（有箭塔）、★★★ 要塞（督军坐镇，需要大军）。':'成群的腐化者沿最短路线冲向城堡，每晚三次大尸潮，红色光环的是精英。用栅栏和箭塔堵住隘口。紫色光柱是坠落魂晶。夜鸦会从西边直扑采矿区。'}</p><p class="hint">采集 ${si.working}/${si.cap}${si.working>=si.cap?'（已饱和，再多农民也不会提高收入）':''} · 拖框选兵 · A+点击 进攻移动 · Q 全军 · E 空闲农民 · 方向键 视角 · 滚轮缩放</p>`;
  }
 }
 let hudT=0;
@@ -1604,7 +1731,7 @@ $('#bQuit').addEventListener('click',()=>{if(!G||G.over)return;if(Date.now()-qui
 function score(){return G.day*500+(G.phase==='night'?250:0)+G.kills*5+G.campKills*80}
 function endGame(quit,win){
  if(G.over)return;G.over=true;clearRun(G.runId);setTimeout(()=>musUpdate(true),100);sfx(win?'research':'crumble');
- const earned=G.coresRun+G.day+Math.floor(G.kills/60)+(win?15:0);
+ const earned=Math.round((G.coresRun+G.day+Math.floor(G.kills/60))*(G.fate==='f_bloodmoon'?1.5:1))+(win?15:0);
  G.final={score:score()+(win?Math.max(1000,5000-G.day*250):0),days:G.day,kills:G.kills,camps:G.campKills,earned,quit,win};
  META.cores+=earned;META.runs++;
  const nb=G.final.score>META.best.score;if(nb)META.best={score:G.final.score,day:G.day,kills:G.kills};
@@ -1632,6 +1759,7 @@ function showMenu(mode){
    <li><b>营地分三档</b>：前哨一支小队就能拿下；营寨有箭塔；要塞有督军坐镇，需要集结大军。夜里攻破营地、回收紫色光柱能拿到更多魂晶。</li>
    <li><b>科技</b>：城堡可升级为二本、三本，解锁更多建筑与兵种（盾卫、神射手、爆破兵、僧侣、圣殿骑士、大主教）。按 T 查看科技树。农民可以维修建筑。</li>
    <li><b>兵种克制</b>：剑士斩击专砍轻甲杂兵；弓手穿刺打轻甲和夜鸦，打重甲减半；枪骑兵破甲、冲锋，专克重甲、精英和建筑；僧侣治疗并减伤。所有精英都是重甲。敌人还有憎恶（拆建筑）、爆裂者（自爆）、影袭者（刺杀后排）、铁卫（盾挡箭）、瘟疫术士（毒云，需近身），入夜会预告今晚出现哪些。点击敌人可以查看克制关系。</li>
+   <li><b>每局都不同</b>：开局选择命运；每熬过一夜三选一获得遗物（可叠加，含高风险的诅咒）；白天可能遇到商人、雇佣兵、难民、神龛或宝箱。</li>
    <li><b>存档</b>：每天黎明自动存档，也可以点顶栏「保存」或按 Ctrl+S；关闭页面前会自动保存，下次从开始界面「继续」。</li>
    <li><b>魂晶</b>跨局保留，用来购买永久强化。</li></ul>
    <p class="keys" style="color:#c9b48e">左键/拖框 选择 · 右键 移动/集火/采集 · <kbd>A</kbd>+点击 进攻移动 · <kbd>S</kbd> 停止 · <kbd>H</kbd> 坚守 · <kbd>Q</kbd> 全军 · <kbd>E</kbd> 空闲农民 · 方向键/屏幕边缘 视角 · 滚轮 缩放 · <kbd>空格</kbd> 定位选中 · <kbd>Backspace</kbd> 回城堡 · <kbd>P</kbd> 暂停 · <kbd>Ctrl</kbd>+<kbd>1-5</kbd> 编队</p>
@@ -1665,14 +1793,14 @@ function frame(now){
   G.shake*=Math.exp(-10*dt);if(G.shake<.3)G.shake=0;
   G.hsCool-=dt;
   if(G.hs>0)G.hs-=dt;
-  else if(!G.paused&&!G.over){const sd=dt*G.speed;const steps=G.speed>1?2:1;for(let i=0;i<steps;i++)update(sd/steps)}
+  else if(!G.paused&&!G.over&&!G.modal){const sd=dt*G.speed;const steps=G.speed>1?2:1;for(let i=0;i<steps;i++)update(sd/steps)}
   draw();
   hudT-=dt;if(hudT<=0){hudT=.25;updHUD()}
  }
  requestAnimationFrame(frame);
 }
 new ResizeObserver(()=>resize()).observe(cv);
-if(/debug/.test(location.search))window.NK={saveRun,loadRun,snapshot,getRUN:()=>RUN,findTarget,los,AU,sfx,kill,hit,addU,update,draw,separate,rebuildHash,lights,spawnCamp,EF:()=>EF,grid,bocc,g:()=>G,startNight,startDay,openGate,enemyCount,threatMult,attackSplit,cam,centerOn,placeB};
+if(/debug/.test(location.search))window.NK={showChoice,gainRelic,RELICS,dawnFlow,dayEvent,applyFate,pickCb:()=>pickCb,saveRun,loadRun,snapshot,getRUN:()=>RUN,findTarget,los,AU,sfx,kill,hit,addU,update,draw,separate,rebuildHash,lights,spawnCamp,EF:()=>EF,grid,bocc,g:()=>G,startNight,startDay,openGate,enemyCount,threatMult,attackSplit,cam,centerOn,placeB};
 loadLocal();
 loadLocalRun();
 loadAssets();
