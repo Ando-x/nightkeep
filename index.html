@@ -1240,11 +1240,12 @@ function drawTerrain(c0,r0,c1,r1){
   ctx.drawImage(tm.img,hx*64,vy*64,64,64,c*TS,r*TS,64.5,64.5)}
  const P=(c,r)=>inb(c,r)&&lvl[ci(c,r)]===1&&!ramp[ci(c,r)];
  for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++){if(!P(c,r))continue;
-  const L=P(c-1,r),Rr=P(c+1,r),U=P(c,r-1),D=P(c,r+1),hx=L&&Rr?1:Rr?0:L?2:3,vy=U&&D?1:D?0:U?2:3;
+  const sl=(cc,t)=>inb(cc,r)&&rampT[ci(cc,r)]===t;
+  const L=P(c-1,r)||sl(c-1,1),Rr=P(c+1,r)||sl(c+1,3),U=P(c,r-1),D=P(c,r+1),hx=L&&Rr?1:Rr?0:L?2:3,vy=U&&D?1:D?0:U?2:3;
   ctx.drawImage(t3.img,(5+hx)*64,vy*64,64,64,c*TS,r*TS,64.5,64.5)}
  const CL=(c,r)=>inb(c,r)&&isCliff(ci(c,r));
  for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++){if(!CL(c,r))continue;
-  const L=CL(c-1,r),Rr=CL(c+1,r),hx=L&&Rr?1:Rr?0:L?2:3;
+  const L=CL(c-1,r)||(inb(c-1,r)&&rampT[ci(c-1,r)]===2),Rr=CL(c+1,r)||(inb(c+1,r)&&rampT[ci(c+1,r)]===4),hx=L&&Rr?1:Rr?0:L?2:3;
   ctx.drawImage(t3.img,(5+hx)*64,4*64,64,64,c*TS,r*TS,64.5,64.5);ctx.fillStyle='rgba(0,0,0,.16)';ctx.fillRect(c*TS,r*TS+62,64,10)}
  // ramps: Tiny Swords slope tiles (cols 0/3, rows 4/5); stone stairs where the tileset has no art
  for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++){const i=ci(c,r),t=rampT[i];if(!t||t===5)continue;const sc=t<=2?0:3,sr=(t===1||t===3)?4:5;ctx.drawImage(t3.img,sc*64,sr*64,64,64,c*TS,r*TS,64.5,64.5)}
