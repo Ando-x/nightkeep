@@ -1126,9 +1126,18 @@ function startDay(){
 const campW=c=>TIER[c.tier].weight;
 function threatMult(){const w0=G.campW0||1,w=G.camps.reduce((a,c)=>a+campW(c),0);return w<=0?0:.5+.5*Math.pow(w/w0,.74)}
 function pickCamp(){const tot=G.camps.reduce((a,c)=>a+campW(c),0);let r=Math.random()*tot;for(const c of G.camps){r-=campW(c);if(r<=0)return c}return G.camps[0]}
+// distance (cells, chebyshev) from the base+ridge mask: night spawns must stay out in the wilds
+let BD=null;
+function calcBD(){const D=new Int16Array(N).fill(999),q=[];for(let i=0;i<N;i++)if(baseM[i]){D[i]=0;q.push(i)}
+ for(let h=0;h<q.length;h++){const i=q[h],c=i%COLS,r=(i/COLS)|0;for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){const cc=c+dc,rr=r+dr;if(!inb(cc,rr))continue;const j=ci(cc,rr);if(D[j]>D[i]+1){D[j]=D[i]+1;q.push(j)}}}return D}
+const SPAWN_GAP=5;
 function campSource(c){
+ BD=calcBD();
  const dx=c.x-CX(),dy=c.y-CY(),d=Math.hypot(dx,dy)||1,R=Math.min(d-c.main.hw-2*TS,Math.max(22*TS,d*.5)),jx=-dy/d,jy=dx/d,j=rnd(-2.5,2.5)*TS;
- return{x:CX()+dx/d*R+jx*j,y:CY()+dy/d*R+jy*j};
+ let x=CX()+dx/d*R+jx*j,y=CY()+dy/d*R+jy*j;
+ // push outward toward the camp until clear of the ridge
+ for(let k=0;k<60;k++){const cc=cellX(x),rr=cellY(y);if(inb(cc,rr)&&BD[ci(cc,rr)]>=SPAWN_GAP+1)break;x+=dx/d*TS*.5;y+=dy/d*TS*.5}
+ return{x,y,out:1};
 }
 function attackSplit(){let n=0,s=0;for(const c of G.camps){if(c.y<CY())n+=campW(c);else s+=campW(c)}const t=n+s||1;return{n:Math.round(n/t*100),s:Math.round(s/t*100)}}
 function specials(){const d=G.day,a=[];if(d>=2)a.push('e_bloat');if(d>=3)a.push('e_brute','e_stalker');if(d>=4)a.push('e_shield');if(d>=5)a.push('e_plague');return a}
@@ -1142,7 +1151,7 @@ function rollEnemy(surge,theme){
  return['e_pawn',0];
 }
 function spawnPack(n,s,surge,theme){
- for(let i=0;i<n;i++){const [t,el]=rollEnemy(surge,theme);const u=spawnE(t,s.x+rnd(-90,90),s.y+rnd(-90,90));if(el)makeElite(u)}
+ for(let i=0;i<n;i++){const [t,el]=rollEnemy(surge,theme);const u=spawnE(t,s.x+rnd(-90,90),s.y+rnd(-90,90),s.out);if(el)makeElite(u)}
 }
 function enemyCount(){let n=0;for(const u of G.units)if(u.team==='e'&&u.o.k!=='guard')n++;return n}
 function nightSpawner(dt){
@@ -1155,15 +1164,15 @@ function nightSpawner(dt){
   const c=pickCamp(),src=campSource(c),n=Math.round((20+d*11+d*d*.6)*sg.m*tm);
   spawnPack(n,src,true,sg.theme);
   for(let i=0;i<3*R('r_reinforce');i++){const u=addU('war',CX()+200+rnd(-40,40),CY()+rnd(-60,60),'p');u.o={k:'amove',x:G.rally.x+rnd(-30,30),y:G.rally.y+rnd(-30,30)}}
-  const ne=Math.floor((d-1)/2)+(G.wave===3?1:0);for(let i=0;i<ne;i++)makeElite(spawnE(pick(d>=5?['e_war','e_war','e_lan','e_arc']:['e_war','e_war','e_arc']),src.x+rnd(-60,60),src.y+rnd(-60,60)));
+  const ne=Math.floor((d-1)/2)+(G.wave===3?1:0);for(let i=0;i<ne;i++)makeElite(spawnE(pick(d>=5?['e_war','e_war','e_lan','e_arc']:['e_war','e_war','e_arc']),src.x+rnd(-60,60),src.y+rnd(-60,60),1));
   shake(G.wave===3?10:6);sfx('horn');toast(`${G.wave===3?'最后一波尸潮！撑到天亮！':`第 ${G.wave} 波尸潮来袭！`}约 ${n} 只腐化者从${c.y<CY()?'北':'南'}方${TIER[c.tier].n}涌来${sg.theme?`，夹杂大量${ET[sg.theme].n}`:''}`,'bad');
-  if(G.wave===2&&G.boss){const bu=spawnE(G.boss,src.x,src.y);sfx('roar');G.bossU=bu;const fr=G.bossFrac||1;if(fr<1)bu.hp=Math.max(1,Math.round(bu.maxhp*fr));banner(fr<1?`${ET[G.boss].n}卷土重来`:`首领来袭：${ET[G.boss].n}`,fr<1?`它带着上一夜的伤回来了（剩余 ${Math.round(fr*100)}% 生命）`:ET[G.boss].tip);shake(12);G.boss=null}
-  if(d>=4&&G.wave>=2){const nb=Math.floor(d/4)+(G.wave===3?1:0);for(let i=0;i<nb;i++)spawnE('e_banner',src.x+rnd(-80,80),src.y+rnd(-80,80))}
+  if(G.wave===2&&G.boss){const bu=spawnE(G.boss,src.x,src.y,1);sfx('roar');G.bossU=bu;const fr=G.bossFrac||1;if(fr<1)bu.hp=Math.max(1,Math.round(bu.maxhp*fr));banner(fr<1?`${ET[G.boss].n}卷土重来`:`首领来袭：${ET[G.boss].n}`,fr<1?`它带着上一夜的伤回来了（剩余 ${Math.round(fr*100)}% 生命）`:ET[G.boss].tip);shake(12);G.boss=null}
+  if(d>=4&&G.wave>=2){const nb=Math.floor(d/4)+(G.wave===3?1:0);for(let i=0;i<nb;i++)spawnE('e_banner',src.x+rnd(-80,80),src.y+rnd(-80,80),1)}
   if(d>=2&&G.wave===2&&Math.random()<.7){const k=2+Math.floor(d/2);const sd=ri(0,3),e0=sd<2?{x:sd?W+40:-40,y:rnd(H*.2,H*.8)}:{x:rnd(W*.2,W*.8),y:sd===2?-40:H+40};for(let i=0;i<k;i++){const u=addU('crow',e0.x+rnd(-80,80),e0.y+rnd(-80,80),'e');u.o={k:'fly'}}toast('夜鸦群正扑向采矿区！','bad')}
  }
 }
-function reachNear(x,y){if(!EF)return{x,y};const c0=cellX(x),r0=cellY(y);for(let rad=0;rad<14;rad++)for(let dr=-rad;dr<=rad;dr++)for(let dc=-rad;dc<=rad;dc++){if(Math.max(Math.abs(dr),Math.abs(dc))!==rad)continue;const c=c0+dc,r=r0+dr;if(!inb(c,r))continue;const i=ci(c,r);if(!grid[i]&&!bocc[i]&&EF[i]<1e8)return{x:(c+.5)*TS,y:(r+.5)*TS}}return freeNear(x,y)}
-function spawnE(t,x,y){x=clamp(x,10,W-10);y=clamp(y,10,H-10);{const p=reachNear(x,y);x=p.x;y=p.y}const u=addU(t,x,y,'e');u.o={k:'amove'};return u}
+function reachNear(x,y,out){if(!EF)return{x,y};const c0=cellX(x),r0=cellY(y);for(let rad=0;rad<14;rad++)for(let dr=-rad;dr<=rad;dr++)for(let dc=-rad;dc<=rad;dc++){if(Math.max(Math.abs(dr),Math.abs(dc))!==rad)continue;const c=c0+dc,r=r0+dr;if(!inb(c,r))continue;const i=ci(c,r);if(!grid[i]&&!bocc[i]&&EF[i]<1e8&&(!out||!BD||BD[i]>=SPAWN_GAP))return{x:(c+.5)*TS,y:(r+.5)*TS}}return out?reachNear(x,y):freeNear(x,y)}
+function spawnE(t,x,y,out){x=clamp(x,10,W-10);y=clamp(y,10,H-10);{const p=reachNear(x,y,out);x=p.x;y=p.y}const u=addU(t,x,y,'e');u.o={k:'amove'};return u}
 function updPhase(dt){
  G.pt-=dt;
  if(G.phase==='day'){
@@ -1920,7 +1929,7 @@ function frame(now){
  requestAnimationFrame(frame);
 }
 new ResizeObserver(()=>resize()).observe(cv);
-if(/debug/.test(location.search))window.NK={GATES:()=>GATES,explored,updFog,ramp,rampT,baseM,inRange,hiAt,lvl,showChoice,gainRelic,RELICS,dawnFlow,dayEvent,applyFate,pickCb:()=>pickCb,saveRun,loadRun,snapshot,getRUN:()=>RUN,findTarget,los,AU,sfx,kill,hit,addU,update,draw,separate,rebuildHash,lights,spawnCamp,EF:()=>EF,grid,bocc,g:()=>G,startNight,startDay,openGate,enemyCount,threatMult,attackSplit,cam,centerOn,placeB};
+if(/debug/.test(location.search))window.NK={GATES:()=>GATES,explored,BD:()=>BD,updFog,ramp,rampT,baseM,inRange,hiAt,lvl,showChoice,gainRelic,RELICS,dawnFlow,dayEvent,applyFate,pickCb:()=>pickCb,saveRun,loadRun,snapshot,getRUN:()=>RUN,findTarget,los,AU,sfx,kill,hit,addU,update,draw,separate,rebuildHash,lights,spawnCamp,EF:()=>EF,grid,bocc,g:()=>G,startNight,startDay,openGate,enemyCount,threatMult,attackSplit,cam,centerOn,placeB};
 loadLocal();
 loadLocalRun();
 loadAssets();
