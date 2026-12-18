@@ -368,7 +368,7 @@ function snapshot(){
  const ord=o=>{if(!o)return{k:'idle'};const k=o.k;if(k==='gather')return{k,n:G.nodes.indexOf(o.n),st:o.st==='work'?'to':o.st};if(k==='atk')return{k,t:o.t&&o.t.id};if(k==='repair')return{k,b:o.b&&o.b.id};const r={k};if(o.x!==undefined){r.x=Math.round(o.x);r.y=Math.round(o.y)}return r};
  let gs='';for(let i=0;i<N;i++)gs+=grid[i];
  return{v:1,runId:G.runId,day:G.day,phase:G.phase,pt:r1(G.pt),t:r1(G.t),gold:Math.floor(G.gold),wood:Math.floor(G.wood),kills:G.kills,campKills:G.campKills,coresRun:G.coresRun,tier:G.tier,res:G.res,resLv:G.resLv,
-  rally:{x:Math.round(G.rally.x),y:Math.round(G.rally.y)},campTotal:G.campTotal,campW0:G.campW0,uid:G.uid,wave:G.wave,surges:G.surges,streamT:r1(G.streamT),boss:G.boss||null,duskWarned:G.duskWarned||0,
+  rally:{x:Math.round(G.rally.x),y:Math.round(G.rally.y)},campTotal:G.campTotal,campW0:G.campW0,uid:G.uid,wave:G.wave,surges:G.surges,streamT:r1(G.streamT),boss:G.boss||null,bossCarry:G.bossCarry||null,bossQueue:G.bossQueue||[],bossFrac:G.bossFrac||1,duskWarned:G.duskWarned||0,
   grid:gs,gates:GATES.map(g=>g.open?1:0),cam:{x:Math.round(cam.x),y:Math.round(cam.y),z:cam.z},
   nodes:G.nodes.map(n=>[n.k,n.c,n.r,Math.round(n.amt),n.max,n.img,r1(n.regrow)]),
   blds:G.blds.filter(b=>b.hp>0).map(b=>({i:b.id,ty:b.type,tm:b.team,c:b.c,r:b.r,hp:Math.round(b.hp),mh:b.maxhp,bu:b.built,bt:r1(b.bt),q:b.q||undefined,rs:b.rs||undefined,im:b.img2})),
@@ -390,7 +390,7 @@ function loadRun(R){
  for(let i=0;i<N;i++)grid[i]=+S.grid[i]||0;bocc.fill(null);nocc.fill(null);buildDecor();terrainDirty=true;
  GATES.forEach((g,i)=>g.open=!!S.gates[i]);
  G=freshG();
- for(const k of ['day','phase','pt','t','gold','wood','kills','campKills','coresRun','tier','res','resLv','rally','campTotal','campW0','wave','surges','streamT','boss','duskWarned','runId'])if(S[k]!==undefined)G[k]=S[k];
+ for(const k of ['day','phase','pt','t','gold','wood','kills','campKills','coresRun','tier','res','resLv','rally','campTotal','campW0','wave','surges','streamT','boss','duskWarned','runId','bossCarry','bossQueue','bossFrac'])if(S[k]!==undefined)G[k]=S[k];
  S.nodes.forEach(([k,c,r,amt,max,img,rg])=>{addNode(k,c,r,max,img);const n=G.nodes[G.nodes.length-1];n.amt=amt;n.regrow=rg});
  const byId=new Map();
  for(const d of S.blds){const b=placeB(d.ty,d.c,d.r,d.tm,!!d.bu);b.id=d.i;b.hp=d.hp;b.maxhp=d.mh;b.bt=d.bt||0;if(d.tm==='p'){b.q=d.q||[];b.rs=d.rs||null}if(d.im)b.img2=d.im;byId.set(b.id,b)}
@@ -738,7 +738,7 @@ function updUnit(u,dt){
  const T=u.T;
  u.cd-=dt;u.hurtT+=dt;u.at+=dt;u.flash=Math.max(0,u.flash-dt);u.squash=Math.max(0,u.squash-dt);u.wob+=dt*10;
  if(u.kx||u.ky){tryMove(u,u.kx*dt,u.ky*dt);const f=Math.exp(-12*dt);u.kx*=f;u.ky*=f;if(Math.abs(u.kx)+Math.abs(u.ky)<4)u.kx=u.ky=0}
- if(u.team==='e'&&G.phase==='day'){let br=u.burn||0;if(!br&&!u.fly&&!inCorruption(u)){u.outT=(u.outT||0)+dt;if(u.outT>.6)br=.35}else if(!br)u.outT=0;
+ if(u.team==='e'&&G.phase==='day'){let br=u.burn||0;if(!br&&!u.fly&&!u.T.boss&&!inCorruption(u)){u.outT=(u.outT||0)+dt;if(u.outT>.6)br=.35}else if(!br)u.outT=0;
   if(br){u.hp-=u.maxhp*br*dt;if(Math.random()<dt*6&&onScreen(u.x,u.y))G.fx.push({k:'ember',x:u.x+rnd(-12,12),y:u.y-rnd(10,44),t:0,T:.6});if(u.hp<=0){kill(u,null);return}}}
 
  if(u.team==='p'&&G.res.regen&&u.hurtT>4&&u.hp<u.maxhp)u.hp=Math.min(u.maxhp,u.hp+u.maxhp*.03*dt);
@@ -758,6 +758,7 @@ function updUnit(u,dt){
  const o=u.o;
  if(o.k==='gather'){gather(u,o,dt);return}
  if(o.k==='repair'){repair(u,o,dt);return}
+ if(o.k==='flee'){u.fleeT=(u.fleeT??9)-dt;const r=goTo(u,o.x,o.y,dt,20);if(r==='arrived'||u.fleeT<=0){G.bossCarry={type:u.type,frac:Math.max(.05,u.hp/u.maxhp)};fxAnim('pdust',u.x,u.y-30,2.4,10);u.hp=0;u.fled=1;toast(`${u.T.n}消失在黑暗中……`,'bad')}return}
  if(o.k==='move'){const r=goTo(u,o.x,o.y,dt,10);if(r==='arrived'){u.o={k:'idle'};u.hx=u.x;u.hy=u.y;setAnim(u,'idle')}return}
  if(o.k==='atk'){
   const t=o.t;if(!t||t.hp<=0){u.o={k:'idle'};u.hx=u.x;u.hy=u.y;return}
@@ -817,6 +818,7 @@ function startAttack(u,t){
  u.atk={t,anim:two?'atk2':'atk',done:0};u.anim=u.atk.anim;u.at=0;u.cd=u.T.cd;
 }
 function bossAbil(u,dt){
+ if(u.o.k==='flee')return;
  const T=u.T;
  if(T.slam){u.slT=(u.slT??4)-dt;if(u.slT<=0){let c=0;near(u.x,u.y,150,e=>{if(e.team!==u.team&&e.hp>0&&!e.fly)c++});if(c){u.slT=6;sfx('slam',u.x,u.y);fxAnim('expl2',u.x,u.y,2.2,16);fxAnim('dust',u.x-60,u.y,1.6,12);fxAnim('dust',u.x+60,u.y,1.6,12);shake(12);
    near(u.x,u.y,170,e=>{if(e.team!==u.team&&e.hp>0&&!e.fly&&Math.hypot(e.x-u.x,e.y-u.y)<160){hit(e,60*(u.dm||1),u);e.stun=1.1}});for(const b of G.blds)if(b.team!==u.team&&edgeDist(u,b)<150)hit(b,60*(u.dm||1),u);if(onScreen(u.x,u.y))G.fx.push({k:'txt',x:u.x,y:u.y-170,s:'重踏！',col:'#ff8a6a',t:0,T:1})}else u.slT=1}}
@@ -919,7 +921,8 @@ function pop(){return G.units.reduce((s,u)=>s+(u.team==='p'?u.T.pop:0),0)+G.blds
 function startNight(){
  sfx('nighthorn');setTimeout(musUpdate,50);
  G.phase='night';G.pt=NIGHT_LEN;G.wave=0;G.streamT=2;G.surges=[{t:12,m:.8},{t:34,m:1},{t:58,m:1.5}];{const sp=specials();G.surges.forEach(s=>s.theme=sp.length?pick(sp):null)}
- G.boss=({3:'e_colossus',5:'e_lord',7:'e_hag',9:'e_shadow'})[G.day]||(G.day>=10&&G.day%2===0?pick(['e_colossus','e_lord','e_hag','e_shadow']):null);
+ {const sch=({3:'e_colossus',5:'e_lord',7:'e_hag',9:'e_shadow'})[G.day]||(G.day>=10&&G.day%2===0?pick(['e_colossus','e_lord','e_hag','e_shadow']):null);G.bossQueue=G.bossQueue||[];if(sch)G.bossQueue.push(sch);
+  if(G.bossCarry){G.boss=G.bossCarry.type;G.bossFrac=G.bossCarry.frac;G.bossCarry=null}else{G.boss=G.bossQueue.shift()||null;G.bossFrac=1}}
  GATES.forEach((g,i)=>{if(!g.open&&g.day&&G.day>=g.day)openGate(i)});
  G.camps.forEach(c=>fillGuards(c,true));
  const k=2+Math.floor(G.day/3);
@@ -929,12 +932,13 @@ function startNight(){
    for(let j=0;j<2+Math.floor(G.day*.8);j++){const a=rnd(0,6.28);let gx=x+Math.cos(a)*70,gy=y+Math.sin(a)*70;if(blockedFor(gx,gy)){gx=x;gy=y}const u=addU(pick(['e_pawn','e_war','e_arc']),gx,gy,'e');u.o={k:'guard',x:gx,y:gy}}
    G.caches.push(c);break}
  }
- const sp=attackSplit();banner(`第 ${G.day} 夜`,`今夜攻势：北 ${sp.n}% · 南 ${sp.s}% · 强度 ${Math.round(threatMult()*100)}%（${G.camps.length} 座营地存活）${G.boss?' · 今夜首领：'+ET[G.boss].n:''}${[...new Set(G.surges.map(s=>s.theme).filter(Boolean))].length?' · 今夜侦测到：'+[...new Set(G.surges.map(s=>s.theme).filter(Boolean))].map(t=>ET[t].n).join('、'):''}`);
+ const sp=attackSplit();banner(`第 ${G.day} 夜`,`今夜攻势：北 ${sp.n}% · 南 ${sp.s}% · 强度 ${Math.round(threatMult()*100)}%（${G.camps.length} 座营地存活）${G.boss?' · 今夜首领：'+ET[G.boss].n+(G.bossFrac<1?`（负伤 ${Math.round(G.bossFrac*100)}%）`:''):''}${[...new Set(G.surges.map(s=>s.theme).filter(Boolean))].length?' · 今夜侦测到：'+[...new Set(G.surges.map(s=>s.theme).filter(Boolean))].map(t=>ET[t].n).join('、'):''}`);
 }
 function startDay(){
  sfx('dawn');setTimeout(musUpdate,50);
  G.day++;G.phase='day';G.pt=DAY_LEN;G.caches=[];
- for(const u of G.units)if(u.team==='e'&&(u.o.k==='amove'||u.fly))u.burn=.5;
+ for(const u of G.units)if(u.team==='e'&&(u.o.k==='amove'||u.fly)&&!u.T.boss)u.burn=.5;
+ for(const u of G.units)if(u.team==='e'&&u.T.boss&&u.o.k!=='guard'&&u.hp>0){const dx=u.x-CX(),dy=u.y-CY(),d=Math.hypot(dx,dy)||1;u.o={k:'flee',x:clamp(u.x+dx/d*2200,40,W-40),y:clamp(u.y+dy/d*2200,40,H-40)};u.fleeT=9;u.tgt=null;u.atk=null;toast(`${u.T.n}负伤撤退（剩余 ${Math.round(u.hp/u.maxhp*100)}%），下一夜还会回来！趁现在追击可以击杀它`,'bad')}
  G.camps.forEach(c=>fillGuards(c,false));
  const bonus=40+G.day*15;G.gold+=bonus;G.wood+=bonus;
  if(G.day%3===1)G.coresRun+=1;
@@ -977,7 +981,7 @@ function nightSpawner(dt){
   spawnPack(n,src,true,sg.theme);
   const ne=Math.floor((d-1)/2)+(G.wave===3?1:0);for(let i=0;i<ne;i++)makeElite(spawnE(pick(d>=5?['e_war','e_war','e_lan','e_arc']:['e_war','e_war','e_arc']),src.x+rnd(-60,60),src.y+rnd(-60,60)));
   shake(G.wave===3?10:6);sfx('horn');toast(`${G.wave===3?'最后一波尸潮！撑到天亮！':`第 ${G.wave} 波尸潮来袭！`}约 ${n} 只腐化者从${c.y<CY()?'北':'南'}方${TIER[c.tier].n}涌来${sg.theme?`，夹杂大量${ET[sg.theme].n}`:''}`,'bad');
-  if(G.wave===3&&G.boss){const bu=spawnE(G.boss,src.x,src.y);sfx('roar');G.bossU=bu;banner(`首领来袭：${ET[G.boss].n}`,ET[G.boss].tip);shake(12)}
+  if(G.wave===2&&G.boss){const bu=spawnE(G.boss,src.x,src.y);sfx('roar');G.bossU=bu;const fr=G.bossFrac||1;if(fr<1)bu.hp=Math.max(1,Math.round(bu.maxhp*fr));banner(fr<1?`${ET[G.boss].n}卷土重来`:`首领来袭：${ET[G.boss].n}`,fr<1?`它带着上一夜的伤回来了（剩余 ${Math.round(fr*100)}% 生命）`:ET[G.boss].tip);shake(12);G.boss=null}
   if(d>=4&&G.wave>=2){const nb=Math.floor(d/4)+(G.wave===3?1:0);for(let i=0;i<nb;i++)spawnE('e_banner',src.x+rnd(-80,80),src.y+rnd(-80,80))}
   if(d>=2&&G.wave===2&&Math.random()<.7){const k=2+Math.floor(d/2);const y0=rnd(8*TS,26*TS);for(let i=0;i<k;i++){const u=addU('crow',-20-rnd(0,100),y0+rnd(-90,90),'e');u.o={k:'fly'}}toast('夜鸦群正扑向采矿区！','bad')}
  }
@@ -1573,7 +1577,7 @@ function updSel(){
 }
 let hudT=0;
 function updHUD(){
- {const bu=G.units.find(u=>u.T.boss&&u.team==='e'&&u.o.k!=='guard'&&u.hp>0);const bb=$('#bossbar');bb.hidden=!bu;if(bu){$('#bossN').textContent=bu.T.n+(bu.elite?' · 精英':'');$('#bossF').style.width=(bu.hp/bu.maxhp*100)+'%'}}
+ {const bu=G.units.find(u=>u.T.boss&&u.team==='e'&&u.o.k!=='guard'&&u.hp>0);const bb=$('#bossbar');bb.hidden=!bu;if(bu){$('#bossN').textContent=bu.T.n+(bu.o.k==='flee'?' · 撤退中':'');$('#bossF').style.width=(bu.hp/bu.maxhp*100)+'%'}}
  const night=G.phase==='night',L=night?NIGHT_LEN:DAY_LEN;
  $('#phase').textContent=`第 ${G.day} 天 · ${night?'夜晚':'白天'} · ${TIERN[G.tier]}`;
  $('#phase').style.color=night?'#9fb8ff':'#f6c445';
