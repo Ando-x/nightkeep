@@ -47,7 +47,7 @@ button{font:inherit;color:inherit}
 #bannerT{font-size:clamp(34px,6vw,60px);font-weight:900;text-shadow:0 3px 0 #2a1f15,0 0 30px #000;text-align:center;line-height:1.1;color:var(--cream)}
 #bannerT small{display:block;font-size:16px;font-weight:700;color:#ffe9b0;margin-top:10px;text-shadow:0 2px 0 #000}
 #bottom{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1.7fr);gap:8px;padding:6px 8px;background:#2a1f15;border-top:3px solid #120d09;height:196px}
-#mini{width:200px;height:140px;background:#000;border:3px solid #120d09;border-radius:4px;cursor:pointer;align-self:center;image-rendering:pixelated}
+#mini{width:200px;height:144px;background:#000;border:3px solid #120d09;border-radius:4px;cursor:pointer;align-self:center;image-rendering:pixelated}
 #sel{overflow:auto;font-size:13px}
 #sel h3{margin:0 0 4px;font-size:15px;display:flex;align-items:center;gap:8px}
 #sel h3 img{width:34px;height:34px;image-rendering:pixelated}
@@ -162,7 +162,7 @@ button{font:inherit;color:inherit}
   <div id="banner"><div id="bannerT"></div></div>
  </div>
  <div id="bottom">
-  <canvas id="mini" width="200" height="140"></canvas>
+  <canvas id="mini" width="200" height="144"></canvas>
   <div id="sel" class="paper"></div>
   <div id="cmd">
    <div id="tabs"><button data-tab="rec" class="tbtn on">招募</button><button data-tab="bld" class="tbtn">建造</button><button data-tab="res" class="tbtn">研究</button></div>
@@ -184,7 +184,7 @@ button{font:inherit;color:inherit}
 {
 const $=s=>document.querySelector(s);
 const cv=$('#cv');let ctx=cv.getContext('2d');const mini=$('#mini'),mctx=mini.getContext('2d');
-const TS=64,COLS=80,ROWS=56,W=COLS*TS,H=ROWS*TS,N=COLS*ROWS;
+const TS=64,COLS=86,ROWS=62,W=COLS*TS,H=ROWS*TS,N=COLS*ROWS;
 const DAY_LEN=100,NIGHT_LEN=80;
 const rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),pick=a=>a[Math.floor(Math.random()*a.length)];
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),clamp=(v,a,b)=>v<a?a:v>b?b:v;
@@ -442,7 +442,7 @@ function loadRun(R){
  for(let i=0;i<N;i++){rampT[i]=S.rt?+S.rt[i]||0:(ramp[i]?5:0);explored[i]=S.ex?+S.ex[i]||0:1}
  bocc.fill(null);nocc.fill(null);BC=S.bc;GATES=S.gl;buildDecor();terrainDirty=true;
  G=freshG();
- G.mineQ=S.mineQ;
+ G.mineQ=S.mineQ;if(S.mineQ)MQ=S.mineQ;
  for(const k of ['day','phase','pt','t','gold','wood','kills','campKills','coresRun','tier','res','resLv','rally','campTotal','campW0','wave','surges','streamT','boss','duskWarned','runId','bossCarry','bossQueue','bossFrac','rel','fate','popBonus','angelUsed','treasures'])if(S[k]!==undefined)G[k]=S[k];
  S.nodes.forEach(([k,c,r,amt,max,img,rg])=>{addNode(k,c,r,max,img);const n=G.nodes[G.nodes.length-1];n.amt=amt;n.regrow=rg});
  const byId=new Map();
@@ -477,7 +477,8 @@ function vnoise(scale){
  return(x,y)=>{const fx=x/scale,fy=y/scale,x0=Math.floor(fx),y0=Math.floor(fy),tx=fx-x0,ty=fy-y0,sx=tx*tx*(3-2*tx),sy=ty*ty*(3-2*ty),g=(a,b)=>v[clamp(b,0,gh-1)*gw+clamp(a,0,gw-1)];
   return(g(x0,y0)*(1-sx)+g(x0+1,y0)*sx)*(1-sy)+(g(x0,y0+1)*(1-sx)+g(x0+1,y0+1)*sx)*sy};
 }
-const baseD=(c,r)=>Math.hypot((c-BC.c)/11.5,(r-BC.r)/9.5);
+let MQ=[1,1];
+const baseD=(c,r)=>Math.hypot((c-BC.c)/13,(r-BC.r)/10.5);
 const isCliff=i=>{const r=(i/COLS)|0;if(r===0||lvl[i]||ramp[i])return false;const u=i-COLS;return lvl[u]===1&&!ramp[u]};
 function comps(test){const seen=new Uint8Array(N),out=[];for(let i=0;i<N;i++){if(seen[i]||!test(i))continue;const q=[i],cs=[];seen[i]=1;while(q.length){const k=q.pop();cs.push(k);const c=k%COLS,r=(k/COLS)|0;for(const [dc,dr] of [[1,0],[-1,0],[0,1],[0,-1]]){const nc=c+dc,nr=r+dr;if(!inb(nc,nr))continue;const j=ci(nc,nr);if(!seen[j]&&test(j)){seen[j]=1;q.push(j)}}}out.push(cs)}return out}
 function buildMap(){
@@ -486,9 +487,11 @@ function buildMap(){
  BC={c:Math.floor(COLS/2),r:Math.floor(ROWS/2)};
  const n1=vnoise(10),n2=vnoise(5),n3=vnoise(18),wn=vnoise(12),wn2=vnoise(5),rn=vnoise(3.5),ang=rnd(0,6.28);
  const Hh=new Float32Array(N),Wv=new Float32Array(N),wob=new Float32Array(N),ring=new Uint8Array(N);
+ MQ=[pick([-1,1]),pick([-1,1])];const mAng=Math.atan2(MQ[1],MQ[0]);
  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){const i=ci(c,r),th=Math.atan2(r-BC.r,c-BC.c);
   Hh[i]=n1(c,r)*.6+n2(c,r)*.25+n3(c,r)*.5;Wv[i]=wn(c,r)*.8+wn2(c,r)*.3;
-  wob[i]=1+.12*Math.sin(th*3+ang)+.07*Math.sin(th*5+ang*2.3)+.05*rn(c,r)}
+  let da=Math.abs(th-mAng);if(da>Math.PI)da=2*Math.PI-da;
+  wob[i]=1+.09*Math.sin(th*3+ang)+.05*Math.sin(th*5+ang*2.3)+.04*rn(c,r)+.72*Math.exp(-((da/.36)**2))}
  // valley base: flat floor ringed by a defensive ridge
  for(let i=0;i<N;i++){const c=i%COLS,r=(i/COLS)|0,d=baseD(c,r);if(d<wob[i]){baseM[i]=1}else if(d<wob[i]+.34){lvl[i]=1;ring[i]=1;baseM[i]=1}}
  // four mountain passes through the ridge (the gates)
@@ -497,7 +500,7 @@ function buildMap(){
   for(let o=lo;o<=hi;o++){let c=BC.c+(dr?o:0),r=BC.r+(dc?o:0);for(let k2=0;k2<30;k2++){if(!inb(c,r))break;const i=ci(c,r);if(ring[i]){lvl[i]=0;ring[i]=0;cells.push([c,r])}else if(baseD(c,r)>wob[i]+.4)break;c+=dc;r+=dr}}
   G4.push({n:names[k],side:k,cells})}
  // wild terrain from noise percentiles (keeps a clear band around the base)
- const wild=[];for(let i=0;i<N;i++){const c=i%COLS,r=(i/COLS)|0;if(baseD(c,r)>wob[i]+.85&&c>0&&r>0&&c<COLS-1&&r<ROWS-1)wild.push(i)}
+ const wild=[];for(let i=0;i<N;i++){const c=i%COLS,r=(i/COLS)|0;if(baseD(c,r)>wob[i]+.6&&c>0&&r>0&&c<COLS-1&&r<ROWS-1)wild.push(i)}
  const hs=wild.map(i=>Hh[i]).sort((a,b)=>a-b),ws=wild.map(i=>Wv[i]).sort((a,b)=>a-b);
  const hiT=hs[Math.floor(hs.length*.86)],loT=ws[Math.floor(ws.length*.09)];
  for(const i of wild){if(Hh[i]>hiT)lvl[i]=1;else if(Wv[i]<loT)water[i]=1}
@@ -508,8 +511,9 @@ function buildMap(){
  // ramps. Tiny Swords slopes sit at the left/right end of a south-facing cliff:
  // T = plateau edge cell (slope top), B = cell below it (slope foot); they descend sideways.
  const land0=(c,r)=>inb(c,r)&&!lvl[ci(c,r)]&&!water[ci(c,r)];
- const slopeAt=(i,side)=>{const c=i%COLS,r=(i/COLS)|0;if(!lvl[i]||r>=ROWS-2||!land0(c,r+1)||!land0(c+side,r)||!land0(c+side,r+1))return false;if(lvl[ci(c,r-1)]===0)return false;return true};
- const mkSlope=(i,side)=>{const b=i+COLS;ramp[i]=ramp[b]=1;rampT[i]=side<0?1:3;rampT[b]=side<0?2:4};
+ // slope sits OUTSIDE the plateau's bottom corner: top piece beside the plateau's bottom row, foot piece beside the cliff
+ const slopeAt=(i,side)=>{const c=i%COLS,r=(i/COLS)|0;if(!lvl[i]||ramp[i]||r>=ROWS-2||r<1||!land0(c,r+1)||!land0(c+side,r)||!land0(c+side,r+1)||!lvl[ci(c,r-1)])return false;if(ramp[ci(c+side,r)]||ramp[ci(c+side,r+1)]||rampT[ci(c+side,r)])return false;return true};
+ const mkSlope=(i,side)=>{const c=i%COLS,r=(i/COLS)|0,a=ci(c+side,r),b=ci(c+side,r+1);ramp[a]=1;rampT[a]=side<0?1:3;rampT[b]=side<0?2:4};
  const stairsAt=(i,dc,dr)=>{ramp[i]=1;rampT[i]=5};
  for(const cs of comps(i=>lvl[i]&&!baseM[i])){
   const cand=[];for(const i of cs)for(const sd of [-1,1])if(slopeAt(i,sd))cand.push([i,sd]);
@@ -520,7 +524,7 @@ function buildMap(){
  // ridge segments: each gets inner ramps (only reachable from inside the valley)
  for(const cs of comps(i=>ring[i])){
   const inner=(c,r)=>inb(c,r)&&baseM[ci(c,r)]&&!ring[ci(c,r)]&&!lvl[ci(c,r)];
-  const cand=[];for(const i of cs)for(const sd of [-1,1]){const c=i%COLS,r=(i/COLS)|0;if(slopeAt(i,sd)&&inner(c+sd,r+1))cand.push([i,sd])}
+  const cand=[];for(const i of cs)for(const sd of [-1,1]){const c=i%COLS,r=(i/COLS)|0;if(slopeAt(i,sd)&&inner(c+sd,r)&&inner(c+sd,r+1))cand.push([i,sd])}
   cand.sort(()=>Math.random()-.5);let got=0;const used=[];
   for(const [i,sd] of cand){if(got>=2)break;if(used.some(u=>Math.hypot(u%COLS-i%COLS,(u/COLS|0)-(i/COLS|0))<6))continue;mkSlope(i,sd);used.push(i);got++}
   if(!got){const st=[];for(const i of cs){const c=i%COLS,r=(i/COLS)|0;for(const [dc,dr] of [[0,-1],[1,0],[-1,0]])if(inner(c+dc,r+dr)&&inner(c+2*dc,r+2*dr)&&!(dr===0&&lvl[ci(c,r-1)]===0))st.push(i)}
@@ -649,10 +653,10 @@ function newGame(){
  if(mu('bp2'))G.tier=2;
  const cs=placeB('castle',BC.c-2,BC.r-1,'p',true);cs.maxhp=cs.hp=Math.round(BT.castle.hp*(1+.2*mu('hqhp')));
  // mining corner: one diagonal quadrant, far from all four ramps
- const mq=[pick([-1,1]),pick([-1,1])];G.mineQ=mq;
+ const mq=MQ;G.mineQ=mq;const mA=Math.atan2(mq[1],mq[0]);const at=(a,k)=>[BC.c+Math.cos(mA+a)*k*13,BC.r+Math.sin(mA+a)*k*10.5];
  const goldAt=[[6,4.5],[7.5,3.5],[4.5,5.5],[7,5.5],[5.5,3],[3.5,4]],treeAt=[[9,5.5],[8.5,6.5],[7.5,7],[10,4],[9.5,3],[6,7.5],[5,7.5],[10.5,5],[8,7.8],[4,7],[10.2,2.2],[3,6.5]];
- goldAt.forEach(([dx,dy],i)=>{const p=freeCellNear(BC.c+mq[0]*dx,BC.r+mq[1]*dy);if(p)addNode('gold',p.c,p.r,3000,'gold'+(i%6+1))});
- treeAt.forEach(([dx,dy],i)=>{const p=freeCellNear(BC.c+mq[0]*dx,BC.r+mq[1]*dy);if(p)addNode('wood',p.c,p.r,500,i%2?'tree1':'tree2')});
+ [[-.16,1.42],[0,1.5],[.16,1.42],[-.1,1.3],[.1,1.3],[0,1.6]].forEach(([a,k],i)=>{const p=freeCellNear(...at(a,k));if(p)addNode('gold',p.c,p.r,3000,'gold'+(i%6+1))});
+ [[-.26,1.48],[-.22,1.6],[-.14,1.7],[0,1.76],[.14,1.7],[.22,1.6],[.26,1.48],[-.3,1.36],[.3,1.36],[-.07,1.68],[.07,1.68],[0,1.66]].forEach(([a,k],i)=>{const p=freeCellNear(...at(a,k));if(p)addNode('wood',p.c,p.r,500,i%2?'tree1':'tree2')});
  const opp=(dx,dy)=>[BC.c-mq[0]*dx,BC.r-mq[1]*dy];
  placeNear('barracks',...opp(6,3));placeNear('archery',BC.c+mq[0]*-2,BC.r-mq[1]*-5);placeNear('house',...opp(3,6));
  if(mu('bp1'))placeNear('smith',BC.c-mq[0]*-5,BC.r+mq[1]*-1);
@@ -661,7 +665,7 @@ function newGame(){
  for(let i=0;i<2+mu('tur')&&i<tp.length;i++)placeNear('tower',tp[i][0],tp[i][1],true);
  placeNear('brazier',gx+ix*4,gy+iy*4);
  G.rally={x:(gx+ix*6+.5)*TS,y:(gy+iy*6+.5)*TS};
- const mx=(BC.c+mq[0]*4.5)*TS,my=(BC.r+mq[1]*3.5)*TS;
+ const [mcx,mcy]=at(0,1.25),mx=mcx*TS,my=mcy*TS;
  for(let i=0;i<6;i++)addU('pawn',mx+rnd(-30,30),my+rnd(-30,30),'p');
  for(let i=0;i<3+mu('vet');i++)addU('war',G.rally.x+rnd(-30,30),G.rally.y+rnd(-50,50),'p');
  for(let i=0;i<2;i++)addU('arc',G.rally.x-ix*60+rnd(-30,30),G.rally.y-iy*60+rnd(-30,30),'p');
@@ -851,8 +855,8 @@ function rebuildHash(){hash=new Map();for(const u of G.units){const k=((u.x/CELL
 function near(x,y,r,fn){const x0=((x-r)/CELL)|0,x1=((x+r)/CELL)|0,y0=((y-r)/CELL)|0,y1=((y+r)/CELL)|0;for(let i=x0;i<=x1;i++)for(let j=y0;j<=y1;j++){const a=hash.get(i+','+j);if(a)for(const u of a)fn(u)}}
 function findTarget(u,range){
  let best=null,bd=1e9;
- near(u.x,u.y,range,e=>{if(e.team===u.team||e.hp<=0)return;if(e.fly&&!u.T.proj)return;const d=dist(u,e)-e.T.r-(e.T.taunt&&u.team==='e'?200:0)-(u.T.hunter&&(e.T.proj||e.T.heal)?160:0)-(u.team==='p'&&u.T.proj&&(e.T.deathBomb||e.T.cloud)?180:0);if(d<range&&d<bd&&canSee(u.team,u.x,u.y,e)){bd=d;best=e}});
- for(const b of G.blds){if(b.team===u.team||b.hp<=0)continue;const d=edgeDist(u,b)+(best?(u.team==='e'?80:220):0)+(b.type==='wall'?40:0)-(u.T.siege&&!(best&&dist(u,best)<100)?320:0);if(d<range&&d<bd&&canSee(u.team,u.x,u.y,b)){bd=d;best=b}}
+ near(u.x,u.y,range,e=>{if(e.team===u.team||e.hp<=0)return;if(e.fly&&!u.T.proj)return;const d=dist(u,e)-e.T.r-(e.T.taunt&&u.team==='e'?200:0)-(u.T.hunter&&(e.T.proj||e.T.heal)?160:0)-(u.team==='p'&&u.T.proj&&(e.T.deathBomb||e.T.cloud)?180:0);if(d<range&&d<bd&&canSee(u.team,u.x,u.y,e)&&!meleeBlocked(u,e)){bd=d;best=e}});
+ for(const b of G.blds){if(b.team===u.team||b.hp<=0)continue;const d=edgeDist(u,b)+(best?(u.team==='e'?80:220):0)+(b.type==='wall'?40:0)-(u.T.siege&&!(best&&dist(u,best)<100)?320:0);if(d<range&&d<bd&&canSee(u.team,u.x,u.y,b)&&!meleeBlocked(u,b)){bd=d;best=b}}
  return best;
 }
 
@@ -963,7 +967,9 @@ function campR(u){let best=600;for(const c of G.camps){const d=Math.hypot(u.o.x-
 function inCorruption(u){for(const c of G.camps){const R=campRad(c);const dx=u.x-c.x,dy=(u.y-c.y)/.8;if(dx*dx+dy*dy<R*R)return true}return false}
 const CX=()=>{const c=G.blds.find(b=>b.type==='castle');return c?c.x:BC.c*TS},CY=()=>{const c=G.blds.find(b=>b.type==='castle');return c?c.y:BC.r*TS};
 const rngOf=u=>u.T.rng+(u.team==='p'&&u.T.proj&&G.res.eagle?60:0);
-function inRange(u,t){const hb=u.T.proj&&!u.fly&&hiAt(u.x,u.y)>(t.isB?lvl[t.cells[0]]:hiAt(t.x,t.y))?60:0;return edgeDist(u,t)<=rngOf(u)+hb+(t.isB?6:0)}
+const lvOf=o=>o.isB?lvl[o.cells[0]]:hiAt(o.x,o.y),onRamp=o=>!o.isB&&ramp[ci(cellX(o.x),cellY(o.y))];
+const meleeBlocked=(u,t)=>!u.T.proj&&!u.T.heal&&!u.fly&&!t.fly&&lvOf(u)!==lvOf(t)&&!onRamp(u)&&!onRamp(t)&&!(t.isB&&t.cells.some(i=>ramp[i]));
+function inRange(u,t){if(meleeBlocked(u,t))return false;const hb=u.T.proj&&!u.fly&&hiAt(u.x,u.y)>(t.isB?lvl[t.cells[0]]:hiAt(t.x,t.y))?60:0;return edgeDist(u,t)<=rngOf(u)+hb+(t.isB?6:0)}
 function healTarget(u){let best=null,bv=.98;near(u.x,u.y,u.T.rng+60,e=>{if(e.team===u.team&&e!==u&&e.hp>0&&!e.fly){const v=e.hp/e.maxhp;if(v<bv){bv=v;best=e}}});return best}
 function explode(u){
  const pw=u.team==='p'&&G.res.powder,r=u.T.bomb+(pw?20:0),dmg=dmgOf(u)*(pw?1.5:1);
@@ -1310,7 +1316,7 @@ function bImg(b){return (b.team==='p'?'b_':'k_')+(b.img2||b.T.img)}
 function drawPlacement(){
  const T=BT[G.placing];
  ctx.strokeStyle='rgba(255,255,255,.28)';ctx.lineWidth=1.5;
- for(let r=BC.r-14;r<=BC.r+14;r++)for(let c=BC.c-16;c<=BC.c+16;c++)if(inb(c,r)&&baseM[ci(c,r)]&&!grid[ci(c,r)])ctx.strokeRect(c*TS+1,r*TS+1,TS-2,TS-2);
+ for(let r=BC.r-20;r<=BC.r+20;r++)for(let c=BC.c-24;c<=BC.c+24;c++)if(inb(c,r)&&baseM[ci(c,r)]&&!grid[ci(c,r)])ctx.strokeRect(c*TS+1,r*TS+1,TS-2,TS-2);
  if(!mouse.in)return;
  const p=placeCell(G.placing);
  for(let y=p.r;y<p.r+T.fh;y++)for(let x=p.c;x<p.c+T.fw;x++){const good=inb(x,y)&&inBase(x,y)&&!grid[ci(x,y)]&&!bocc[ci(x,y)]&&!nocc[ci(x,y)];ctx.fillStyle=good?'rgba(125,255,154,.35)':'rgba(255,80,80,.45)';ctx.fillRect(x*TS+2,y*TS+2,TS-4,TS-4)}
@@ -1472,7 +1478,7 @@ const inBase=(c,r)=>inb(c,r)&&baseM[ci(c,r)]===1;
 function placeCell(type){const T=BT[type],w=screenToWorld(mouse.x,mouse.y);return{c:Math.round(w.x/TS-T.fw/2),r:Math.round(w.y/TS-T.fh/2)}}
 function canPlace(type,c,r){
  const T=BT[type];
- for(let y=r;y<r+T.fh;y++)for(let x=c;x<c+T.fw;x++){if(!inb(x,y)||!inBase(x,y))return false;const i=ci(x,y);if(grid[i]||bocc[i]||nocc[i])return false}
+ for(let y=r;y<r+T.fh;y++)for(let x=c;x<c+T.fw;x++){if(!inb(x,y)||!inBase(x,y))return false;const i=ci(x,y);if(grid[i]||bocc[i]||nocc[i]||(rampT[i]&&type!=='wall'))return false}
  return true;
 }
 function pickUnit(w,team){
@@ -1871,7 +1877,7 @@ function showMenu(mode){
    <li><b>存档</b>：每天黎明自动存档，也可以点顶栏「保存」或按 Ctrl+S；关闭页面前会自动保存，下次从开始界面「继续」。</li>
    <li><b>魂晶</b>跨局保留，用来购买永久强化。</li></ul>
    <p class="keys" style="color:#c9b48e">左键/拖框 选择 · 右键 移动/集火/采集 · <kbd>A</kbd>+点击 进攻移动 · <kbd>S</kbd> 停止 · <kbd>H</kbd> 坚守 · <kbd>Q</kbd> 全军 · <kbd>E</kbd> 空闲农民 · 方向键/屏幕边缘 视角 · 滚轮 缩放 · <kbd>空格</kbd> 定位选中 · <kbd>Backspace</kbd> 回城堡 · <kbd>P</kbd> 暂停 · <kbd>Ctrl</kbd>+<kbd>1-5</kbd> 编队</p>
-   ${RUN&&!(RUN.data&&RUN.data.map)?(RUN=null,''):''}<p style="margin:14px 0 0;display:flex;gap:10px;flex-wrap:wrap">${RUN?`<button class="tbtn big" id="cont">继续 · 第 ${RUN.day} ${RUN.phase==='night'?'夜':'天'}</button>`:''}<button class="tbtn big ${RUN?'red':''}" id="go">${RUN?'开始新的一局':'开始第一天'}</button></p>${RUN?`<p class="keys" style="color:#c9b48e">存档时间：${new Date(RUN.t).toLocaleString()}。开始新的一局后，新的进度会在第一次存档时覆盖它。</p>`:''}<p class="credit">美术：Pixel Frog「Tiny Swords」免费素材包 · 音乐：RandomMind（CC0） · 音效：Kenney、Eldritch Grim、trazzz123、Medieval SFX 等 OpenGameArt 作者（CC0）</p>`;
+   ${RUN&&!(RUN.data&&RUN.data.map&&RUN.data.map.length===N)?(RUN=null,''):''}<p style="margin:14px 0 0;display:flex;gap:10px;flex-wrap:wrap">${RUN?`<button class="tbtn big" id="cont">继续 · 第 ${RUN.day} ${RUN.phase==='night'?'夜':'天'}</button>`:''}<button class="tbtn big ${RUN?'red':''}" id="go">${RUN?'开始新的一局':'开始第一天'}</button></p>${RUN?`<p class="keys" style="color:#c9b48e">存档时间：${new Date(RUN.t).toLocaleString()}。开始新的一局后，新的进度会在第一次存档时覆盖它。</p>`:''}<p class="credit">美术：Pixel Frog「Tiny Swords」免费素材包 · 音乐：RandomMind（CC0） · 音效：Kenney、Eldritch Grim、trazzz123、Medieval SFX 等 OpenGameArt 作者（CC0）</p>`;
  }
  drawHero();
  R.innerHTML=shopHTML();
@@ -1908,7 +1914,7 @@ function frame(now){
  requestAnimationFrame(frame);
 }
 new ResizeObserver(()=>resize()).observe(cv);
-if(/debug/.test(location.search))window.NK={explored,updFog,ramp,rampT,baseM,inRange,hiAt,lvl,showChoice,gainRelic,RELICS,dawnFlow,dayEvent,applyFate,pickCb:()=>pickCb,saveRun,loadRun,snapshot,getRUN:()=>RUN,findTarget,los,AU,sfx,kill,hit,addU,update,draw,separate,rebuildHash,lights,spawnCamp,EF:()=>EF,grid,bocc,g:()=>G,startNight,startDay,openGate,enemyCount,threatMult,attackSplit,cam,centerOn,placeB};
+if(/debug/.test(location.search))window.NK={GATES:()=>GATES,explored,updFog,ramp,rampT,baseM,inRange,hiAt,lvl,showChoice,gainRelic,RELICS,dawnFlow,dayEvent,applyFate,pickCb:()=>pickCb,saveRun,loadRun,snapshot,getRUN:()=>RUN,findTarget,los,AU,sfx,kill,hit,addU,update,draw,separate,rebuildHash,lights,spawnCamp,EF:()=>EF,grid,bocc,g:()=>G,startNight,startDay,openGate,enemyCount,threatMult,attackSplit,cam,centerOn,placeB};
 loadLocal();
 loadLocalRun();
 loadAssets();
