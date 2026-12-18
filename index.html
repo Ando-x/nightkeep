@@ -181,14 +181,14 @@ const IC=k=>`<img src="ts/ic_${k}.png" alt="">`;
 /* ================= definitions ================= */
 const UT={
  pawn:{n:'农民',sp:'pawn',atk:'claw',armT:'light',hp:50,spd:125,r:16,cost:[50,0],t:8,from:'castle',tier:1,dmg:3,rng:12,cd:1.2,hitF:3,pop:1,worker:1,d:'采金伐木、维修建筑（右键受损建筑）'},
- war:{n:'剑士',sp:'war',atk:'slash',armT:'heavy',hp:190,arm:2,spd:118,r:19,cost:[50,25],t:10,from:'barracks',tier:1,cleave:4,dmg:17,rng:14,cd:1.0,hitF:2,pop:1,kb:1,d:'斩击·重甲。横扫前方最多 4 个敌人，清轻甲杂兵最快'},
+ war:{n:'剑士',sp:'war',atk:'slash',armT:'heavy',hp:190,arm:2,spd:118,r:19,cost:[50,25],t:10,from:'barracks',tier:1,cleave:4,dmg:17,rng:14,cd:1.0,hitF:2,pop:1,kb:.25,d:'斩击·重甲。横扫前方最多 4 个敌人，清轻甲杂兵最快'},
  arc:{n:'弓手',sp:'arc',atk:'pierce',armT:'light',hp:85,spd:118,r:17,cost:[40,45],t:10,from:'archery',tier:1,dmg:13,rng:300,cd:1.35,hitF:5,proj:1,pop:1,kb:.4,d:'穿刺·轻甲。专打轻甲和夜鸦（对飞行 ×2），打重甲减半'},
- guard:{n:'盾卫',sp:'war',col:'y',atk:'slash',armT:'heavy',hp:460,arm:5,spd:96,r:20,cost:[80,70],t:14,from:'barracks',tier:2,reqB:['smith'],cleave:2,taunt:1,guardAnim:1,dmg:12,rng:14,cd:1.2,hitF:2,pop:2,kb:.6,d:'斩击·重甲。嘲讽：附近敌人优先攻击它；血厚甲高，堵隘口的铁闸'},
- lan:{n:'枪骑兵',sp:'lan',atk:'impact',armT:'heavy',charge:1,hp:280,arm:3,spd:135,r:21,cost:[100,100],t:16,from:'barracks',tier:2,dmg:36,rng:30,cd:1.5,hitF:1,pierce:110,pop:2,kb:2.4,d:'破甲·重甲。冲锋：远距离冲刺，首击 ×1.7 并击飞；专克重甲、精英和建筑'},
+ guard:{n:'盾卫',sp:'war',col:'y',atk:'slash',armT:'heavy',hp:460,arm:5,spd:96,r:20,cost:[80,70],t:14,from:'barracks',tier:2,reqB:['smith'],cleave:2,taunt:1,guardAnim:1,dmg:12,rng:14,cd:1.2,hitF:2,pop:2,kb:.2,d:'斩击·重甲。嘲讽：附近敌人优先攻击它；血厚甲高，堵隘口的铁闸'},
+ lan:{n:'枪骑兵',sp:'lan',atk:'impact',armT:'heavy',charge:1,hp:280,arm:3,spd:135,r:21,cost:[100,100],t:16,from:'barracks',tier:2,dmg:36,rng:30,cd:1.5,hitF:1,pierce:110,pop:2,kb:.8,d:'破甲·重甲。冲锋：远距离冲刺，首击 ×1.7 并击飞；专克重甲、精英和建筑'},
  sniper:{n:'神射手',sp:'arc',col:'y',atk:'impact',armT:'light',hp:90,spd:110,r:17,cost:[90,110],t:15,from:'archery',tier:2,reqB:['smith'],dmg:46,rng:430,cd:2.4,hitF:5,proj:1,pop:2,kb:1.2,d:'破甲·轻甲。超远射程的破甲箭，专点精英和重甲；怕被近身'},
  bomber:{n:'爆破兵',sp:'pawn',col:'y',atk:'blast',armT:'light',hp:70,spd:150,r:16,cost:[60,90],t:10,from:'workshop',tier:2,bomb:95,dmg:130,rng:18,cd:1,hitF:0,pop:1,d:'爆破·轻甲。冲进敌群自爆，大范围伤害，对建筑 ×2；一次性'},
  monk:{n:'僧侣',sp:'monk',atk:'none',armT:'light',aura:1,hp:110,spd:110,r:17,cost:[60,120],t:14,from:'monastery',tier:2,heal:24,rng:230,cd:1.8,hitF:6,pop:1,d:'轻甲辅助。治疗友军；圣光光环让附近友军受伤 −20%'},
- templar:{n:'圣殿骑士',sp:'war',col:'r',sc:1.2,atk:'holy',armT:'heavy',hp:720,arm:5,spd:112,r:22,cost:[200,180],t:22,from:'temple',tier:3,cleave:6,leech:.35,dmg:38,rng:16,cd:1.05,hitF:2,pop:3,kb:1.6,d:'神圣·重甲。对轻甲重甲都 ×1.3，横扫 6 个并吸血；终极前排'},
+ templar:{n:'圣殿骑士',sp:'war',col:'r',sc:1.2,atk:'holy',armT:'heavy',hp:720,arm:5,spd:112,r:22,cost:[200,180],t:22,from:'temple',tier:3,cleave:6,leech:.35,dmg:38,rng:16,cd:1.05,hitF:2,pop:3,kb:.35,d:'神圣·重甲。对轻甲重甲都 ×1.3，横扫 6 个并吸血；终极前排'},
  bishop:{n:'大主教',sp:'monk',col:'r',atk:'holy',armT:'light',aura:1,hp:220,spd:105,r:18,cost:[150,220],t:20,from:'temple',tier:3,heal:40,multi:3,smite:90,rng:260,cd:1.6,hitF:6,pop:2,d:'神圣辅助。同时治疗 3 人；每 7 秒对敌群降下圣光惩戒'},
 };
 const ET={
@@ -203,7 +203,7 @@ const ET={
  e_shadow:{n:'影王',sp:'pawn',col:'c',sc:2,atk:'slash',armT:'light',ghost:1,hunter:1,blink:1,evade:.4,hp:1900,arm:2,spd:185,r:30,dmg:46,rng:20,cd:.8,hitF:2,bounty:150,boss:1,tip:'首领：每 7 秒闪现到你的后排刺杀弓手和僧侣，40% 闪避箭矢。用盾卫嘲讽、剑士围住它'},
  e_lord:{n:'腐化督军',sp:'war',atk:'impact',armT:'heavy',sc:1.7,hp:2600,tip:'首领：重击带范围伤害，专破重甲和建筑。用剑士、圣殿骑士围攻',arm:5,spd:88,r:32,dmg:62,rng:22,cd:1.5,hitF:2,splash:85,bounty:120,boss:1,kb:3},
  e_brute:{n:'憎恶',sp:'war',col:'r',sc:1.5,atk:'siege',armT:'heavy',siege:1,hp:620,arm:3,spd:80,r:27,dmg:42,rng:20,cd:1.6,hitF:2,bounty:14,kb:2.5,tip:'攻城伤害对建筑 ×3，会无视部队直扑城墙箭塔。用枪骑兵、神射手（破甲）在半路截杀'},
- e_bloat:{n:'爆裂者',sp:'pawn',col:'g',sc:1.2,atk:'blast',armT:'light',bomb:85,deathBomb:1,hp:60,spd:105,r:18,dmg:55,rng:16,cd:1,hitF:0,bounty:4,tip:'贴身或死亡时爆炸，炸伤周围一片。用弓手远程点掉，部队不要挤成一团'},
+ e_bloat:{n:'爆裂者',sp:'pawn',col:'g',sc:1.2,atk:'acid',armT:'light',bomb:70,deathBomb:1,fuse:.55,hp:45,spd:90,r:18,dmg:24,rng:16,cd:1,hitF:0,bounty:4,tip:'贴身后闪烁 0.55 秒引爆，炸伤周围一片；在远处被射死时爆炸只有一半威力。弓手、神射手、箭塔会优先射它'},
  e_stalker:{n:'影袭者',sp:'pawn',col:'c',sc:.95,atk:'slash',armT:'light',ghost:1,hunter:1,evade:.5,hp:100,spd:180,r:15,dmg:15,rng:14,cd:.7,hitF:2,bounty:6,kb:.6,tip:'极快，绕过前排专杀弓手和僧侣，50% 闪避箭矢。用剑士、盾卫（嘲讽能拉住它）'},
  e_shield:{n:'铁卫',sp:'war',col:'s',guardAnim:1,atk:'slash',armT:'shield',hp:240,arm:3,spd:95,r:20,dmg:12,rng:14,cd:1.2,hitF:2,bounty:8,kb:.8,tip:'盾甲：箭矢只有 ×0.2 伤害。用剑士、圣殿骑士近战，或爆破兵炸开'},
  e_plague:{n:'瘟疫术士',sp:'monk',col:'g',atk:'poison',armT:'light',cloud:1,proj:1,hp:150,spd:100,r:17,dmg:14,rng:330,cd:3.2,hitF:6,bounty:10,tip:'躲在后排投掷毒云，远程部队站桩对射会被慢慢磨死。用剑士、枪骑兵（冲锋）冲上去近身，它很脆'},
@@ -251,8 +251,8 @@ const META_UP=[
  {id:'bp2',n:'王室特许',d:'开局城堡即为二本',max:1,c:()=>10},
  {id:'scout',n:'斥候情报',d:'开局腐化前哨少 1 个 / 级',max:2,c:l=>5+l*4},
 ];
-const DMG={blast:{light:1.2,heavy:.8,shield:1.4,fly:0,bld:2},holy:{light:1.3,heavy:1.3,shield:1.2,fly:.5,bld:.8},slash:{light:1.5,heavy:.7,shield:.9,fly:0,bld:.6},pierce:{light:1.3,heavy:.5,shield:.2,fly:2,bld:.3},impact:{light:.75,heavy:1.8,shield:.5,fly:.5,bld:1.6},claw:{light:1,heavy:.8,shield:.7,fly:1,bld:.4},siege:{light:.9,heavy:.9,shield:.9,fly:0,bld:3},poison:{light:1,heavy:1,shield:1,fly:0,bld:.3},none:{}};
-const ATKN={siege:'攻城',poison:'毒雾',blast:'爆破',holy:'神圣',slash:'斩击',pierce:'穿刺',impact:'破甲',claw:'爪击',none:'—'},ARMN={light:'轻甲',heavy:'重甲',shield:'盾甲',fly:'飞行',bld:'建筑'};
+const DMG={acid:{light:1,heavy:.7,shield:1,fly:0,bld:1.2},blast:{light:1.2,heavy:.8,shield:1.4,fly:0,bld:2},holy:{light:1.3,heavy:1.3,shield:1.2,fly:.5,bld:.8},slash:{light:1.5,heavy:.7,shield:.9,fly:0,bld:.6},pierce:{light:1.3,heavy:.5,shield:.2,fly:2,bld:.3},impact:{light:.75,heavy:1.8,shield:.5,fly:.5,bld:1.6},claw:{light:1,heavy:.8,shield:.7,fly:1,bld:.4},siege:{light:.9,heavy:.9,shield:.9,fly:0,bld:3},poison:{light:1,heavy:1,shield:1,fly:0,bld:.3},none:{}};
+const ATKN={acid:'酸爆',siege:'攻城',poison:'毒雾',blast:'爆破',holy:'神圣',slash:'斩击',pierce:'穿刺',impact:'破甲',claw:'爪击',none:'—'},ARMN={light:'轻甲',heavy:'重甲',shield:'盾甲',fly:'飞行',bld:'建筑'};
 const armOf=t=>t.isB?'bld':(t.elite&&t.T.armT!=='shield'?'heavy':t.T.armT||'light');
 const AN={
  pawn:{hammer:['pawn_hammer',3,8],idle:['pawn_idle',8,8],run:['pawn_run',6,12],atk:['pawn_atk',4,12],mine:['pawn_mine',6,10],chop:['pawn_chop',6,10],rgold:['pawn_rgold',6,12],rwood:['pawn_rwood',6,12]},
@@ -634,11 +634,12 @@ function hit(t,amt,src,opt){
  amt*=mult;if(!t.isB&&t.team==='p'&&t.bless>G.t)amt*=G.res.halo?.65:.8;
  let a=Math.max(Math.ceil(amt*.25),Math.round(amt-(t.arm||0)));if(a<1)a=1;
  t.hp-=a;t.hurtT=0;t.flash=.13;
+ if(!t.isB&&t.team==='e'&&src&&!src.isB&&src.team==='p'&&src.hp>0&&!t.T.boss&&(!t.tgt||t.tgt.isB)&&dist(t,src)<200&&!src.fly){t.tgt=src;t.rt=1.5}
  if(!t.isB&&t.team==='p'&&src&&!src.isB&&src.team==='e'&&src.hp>0&&G.t-(t.callT||0)>.5){t.callT=G.t;near(t.x,t.y,360,e=>{if(e.team==='p'&&e!==t&&!e.T.worker&&!e.T.heal&&(e.o.k==='idle'||e.o.k==='amove')&&(!e.tgt||e.tgt.hp<=0||e.tgt.isB))e.tgt=src})}
  const heavy=a>=30||(opt&&opt.heavy);
  if(!t.isB){
   t.squash=.16;
-  if(src&&!t.T.boss){const dx=t.x-src.x,dy=t.y-src.y,d=Math.hypot(dx,dy)||1,k=(src.T&&src.T.kb||.6)*(t.T.r>25?.3:1)*150;t.kx+=dx/d*k;t.ky+=dy/d*k}
+  if(src&&!t.T.boss){const dx=t.x-src.x,dy=t.y-src.y,d=Math.hypot(dx,dy)||1,k=(src.T&&src.T.kb||.3)*(t.T.r>25?.3:1)*150;t.kx+=dx/d*k;t.ky+=dy/d*k}
  }
  if(onScreen(t.x,t.y)){
   G.fx.push({k:'spark',x:t.x+rnd(-6,6),y:t.y-(t.isB?t.hh*.6:24)+rnd(-6,6),t:0,T:.18,a:rnd(0,3),big:heavy});
@@ -676,7 +677,7 @@ function kill(t,src){
  } else {
   if(t.fly){fxAnim('dust',t.x,t.y-40,.9,16)}
   else if(t.blown){}
-  else if(t.T.deathBomb){t.blown=1;sfx('boom',t.x,t.y,.8);const r=t.T.bomb;splashAt(t.x,t.y,r,dmgOf(t),t.team,t);fxAnim('expl2',t.x,t.y-10,1.3,18);fxAnim('pdust',t.x,t.y,1.6,12);if(onScreen(t.x,t.y))shake(6)}
+  else if(t.T.deathBomb){t.blown=1;sfx('boom',t.x,t.y,.8);const r=t.T.bomb;splashAt(t.x,t.y,r,dmgOf(t)*.5,t.team,t);fxAnim('expl2',t.x,t.y-10,1.3,18);fxAnim('pdust',t.x,t.y,1.6,12);if(onScreen(t.x,t.y))shake(6)}
   else{
    G.corpses.push({k:'body',u:t,x:t.x,y:t.y,face:t.face,sc:scOf(t),ax:axOf(t),t:0,T:t.T.fodder?1.3:t.elite?3:2.4,dir:(t.kx||-t.face)>0?1:-1});
    fxAnim(t.team==='e'?'pdust':'dust',t.x,t.y-14,1.2,14);sfx('death',t.x,t.y,t.team==='p'?1.3:1);
@@ -691,8 +692,8 @@ function rebuildHash(){hash=new Map();for(const u of G.units){const k=((u.x/CELL
 function near(x,y,r,fn){const x0=((x-r)/CELL)|0,x1=((x+r)/CELL)|0,y0=((y-r)/CELL)|0,y1=((y+r)/CELL)|0;for(let i=x0;i<=x1;i++)for(let j=y0;j<=y1;j++){const a=hash.get(i+','+j);if(a)for(const u of a)fn(u)}}
 function findTarget(u,range){
  let best=null,bd=1e9;
- near(u.x,u.y,range,e=>{if(e.team===u.team||e.hp<=0)return;if(e.fly&&!u.T.proj)return;const d=dist(u,e)-e.T.r-(e.T.taunt&&u.team==='e'?200:0)-(u.T.hunter&&(e.T.proj||e.T.heal)?160:0);if(d<range&&d<bd&&los(u.x,u.y,e.x,e.y,null,true)){bd=d;best=e}});
- for(const b of G.blds){if(b.team===u.team||b.hp<=0)continue;const d=edgeDist(u,b)+(best?(u.team==='e'?80:220):0)+(b.type==='wall'?40:0)-(u.T.siege?320:0);if(d<range&&d<bd&&los(u.x,u.y,b.x,b.y,b,true)){bd=d;best=b}}
+ near(u.x,u.y,range,e=>{if(e.team===u.team||e.hp<=0)return;if(e.fly&&!u.T.proj)return;const d=dist(u,e)-e.T.r-(e.T.taunt&&u.team==='e'?200:0)-(u.T.hunter&&(e.T.proj||e.T.heal)?160:0)-(u.team==='p'&&u.T.proj&&(e.T.deathBomb||e.T.cloud)?180:0);if(d<range&&d<bd&&los(u.x,u.y,e.x,e.y,null,true)){bd=d;best=e}});
+ for(const b of G.blds){if(b.team===u.team||b.hp<=0)continue;const d=edgeDist(u,b)+(best?(u.team==='e'?80:220):0)+(b.type==='wall'?40:0)-(u.T.siege&&!(best&&dist(u,best)<100)?320:0);if(d<range&&d<bd&&los(u.x,u.y,b.x,b.y,b,true)){bd=d;best=b}}
  return best;
 }
 
@@ -749,6 +750,7 @@ function updUnit(u,dt){
   return;
  }
  if(u.stun>0){u.stun-=dt;setAnim(u,'idle');return}
+ if(u.fuseT>0){u.fuseT-=dt;u.flash=Math.sin(u.fuseT*40)>0?.13:0;setAnim(u,'idle');if(u.fuseT<=0)explode(u);return}
  if(u.T.boss||u.T.banner)bossAbil(u,dt);
  if(u.fly){updFlyer(u,dt);return}
  if(T.smite){u.smT=(u.smT||rnd(1,3))-dt;if(u.smT<=0){let best=null,bc=0;near(u.x,u.y,320,e=>{if(e.team===u.team||e.hp<=0||e.fly)return;let c=0;near(e.x,e.y,110,f=>{if(f.team!==u.team&&f.hp>0)c++});if(c>bc){bc=c;best=e}});
@@ -808,7 +810,7 @@ function explode(u){
  u.hp=0;kill(u,null);
 }
 function startAttack(u,t){
- if(u.T.bomb){explode(u);return}
+ if(u.T.bomb){if(u.T.fuse){if(!u.fuseT)u.fuseT=u.T.fuse;return}explode(u);return}
  if(u.T.heal&&t.hp>=t.maxhp){u.tgt=null;return}
  u.face=t.x<u.x?-1:t.x>u.x?1:u.face;
  const two=AN[u.T.sp]&&AN[u.T.sp].atk2&&Math.random()<.5;
@@ -901,7 +903,7 @@ function updBld(b,dt){
  if(b.T.dmg){
   b.cd-=dt;const p=b.team==='p';const tl=p?G.resLv.tow||0:0,rng=b.T.rng*(1+.1*tl);
   b.rt=(b.rt||0)-dt;
-  if(b.rt<=0||!b.tgt||b.tgt.hp<=0||dist(b,b.tgt)>rng+30){b.rt=.25;b.tgt=null;let bd=1e9;near(b.x,b.y,rng,e=>{if(e.team!==b.team&&e.hp>0){const d=dist(b,e);if(d<rng&&d<bd){bd=d;b.tgt=e}}})}
+  if(b.rt<=0||!b.tgt||b.tgt.hp<=0||dist(b,b.tgt)>rng+30){b.rt=.25;b.tgt=null;let bd=1e9;near(b.x,b.y,rng,e=>{if(e.team!==b.team&&e.hp>0){const d=dist(b,e),pd=d-(b.team==='p'&&(e.T.deathBomb||e.T.cloud)?200:0);if(d<rng&&pd<bd){bd=pd;b.tgt=e}}})}
   if(b.tgt){b.face=b.tgt.x<b.x?-1:1;if(b.cd<=0){b.cd=b.T.cd;b.shot=.5;sfx('bow',b.x,b.y,.7);const dm=b.T.dmg*(p?(1+.25*tl)*(1+.15*(G.resLv.wep||0)):diff().dmg);
    const sx=b.x,sy=b.y+b.hh-150;G.proj.push({sx,sy,tgt:b.tgt,tx:b.tgt.x,ty:b.tgt.y,t:0,T:Math.max(.2,dist(b,b.tgt)/800),dmg:dm,team:b.team,src:b,fire:p&&G.res.fire})}}
   b.shot=Math.max(0,(b.shot||0)-dt);
